@@ -467,7 +467,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 			`city_code` int(11) NOT NULL,
 			`code` varchar(255) UNIQUE,
 			`name` varchar(255) NOT NULL,
-			`postal_сode` varchar(255),
+			`postal_code` varchar(255),
 			`longitude` varchar(255) NOT NULL,
 			`latitude` varchar(255) NOT NULL,
 			`address` varchar(255) NOT NULL,

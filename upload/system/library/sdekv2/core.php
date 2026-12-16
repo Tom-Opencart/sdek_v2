@@ -736,11 +736,7 @@ class Core extends \Controller {
 					continue;
 				}
 
-				if (!empty($cost['customer_group']) && !$this->customer->isLogged() && in_array(0, $cost['customer_group'])) {
-					continue;
-				}
-
-				if (!empty($cost['customer_group']) && (!$this->customer->isLogged() || !in_array($this->customer->getGroupId(), $cost['customer_group']))) {
+				if (!empty($cost['customer_group']) && !in_array($this->customer->isLogged() ? (int)$this->customer->getGroupId() : 0, array_map('intval', $cost['customer_group']), true)) {
 					continue;
 				}
 
@@ -865,8 +861,8 @@ class Core extends \Controller {
 
 			if (!empty($postamats) && count($postamats) > 1) {
 				foreach ($postamats as $key => $shipping) {
-					if ($key == 0 || $shipping['cost'] <= $price_pickup) {
-						$price_pickup = $shipping['cost'];
+					if ($key == 0 || $shipping['cost'] <= $price_postamat) {
+						$price_postamat = $shipping['cost'];
 						$postamats = [];
 						$postamats[] = $shipping;
 					}
