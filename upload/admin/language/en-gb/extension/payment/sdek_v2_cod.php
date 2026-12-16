@@ -1,0 +1,19 @@
+<?php
+$_['heading_title']      = 'SDEK Cash On Delivery';
+$_['text_extension']     = 'Extensions';
+$_['text_success']       = 'Success: You have modified SDEK Cash On Delivery payment module!';
+$_['text_edit']          = 'Edit SDEK Cash On Delivery';
+$_['entry_total']        = 'Total';
+$_['entry_order_status'] = 'Order Status';
+$_['entry_geo_zone']     = 'Geo Zone';
+$_['entry_status']       = 'Status';
+$_['entry_sort_order']   = 'Sort Order';
+$_['help_total']         = 'The checkout total the order must reach before this payment method becomes active.';
+$_['error_permission']   = 'Warning: You do not have permission to modify payment SDEK Cash On Delivery!';
+$_['entry_max_total']    = 'Maximum total';
+$_['entry_fee_type']     = 'Cash on delivery fee';
+$_['entry_fee']          = 'Fee amount';
+$_['text_fee_none']      = 'No fee';
+$_['text_fee_fixed']     = 'Fixed amount';
+$_['text_fee_percent']   = '% of order total';
+$_['help_fee']           = 'A fee line appears in the order totals when the SDEK Cash On Delivery Fee extension is enabled in Totals.';

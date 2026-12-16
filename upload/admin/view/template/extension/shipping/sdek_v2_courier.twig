@@ -1,0 +1,48 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="pull-right">
+        <button type="submit" form="form-courier" class="btn btn-primary"><i class="fa fa-truck"></i> {{ button_create }}</button>
+        <a href="{{ cancel }}" class="btn btn-default"><i class="fa fa-reply"></i> {{ button_cancel }}</a>
+      </div>
+      <h1>{{ heading_title_courier }}</h1>
+      <ul class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+        <li><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="container-fluid">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">{{ column_order_id }} {{ order_id }}{% if cdek_number %} &mdash; {{ cdek_number }}{% endif %}</h3></div>
+      <div class="panel-body">
+        <form action="{{ action }}" method="post" id="form-courier" class="form-horizontal">
+          <input type="hidden" name="order_id" value="{{ order_id }}" />
+          <div class="form-group">
+            <label class="col-sm-2 control-label">{{ entry_intake_date }}</label>
+            <div class="col-sm-3"><input type="date" name="intake_date" value="{{ intake_date }}" class="form-control" /></div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label">{{ entry_time_from }}</label>
+            <div class="col-sm-3"><input type="time" name="time_from" value="{{ time_from }}" class="form-control" /></div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label">{{ entry_time_to }}</label>
+            <div class="col-sm-3"><input type="time" name="time_to" value="{{ time_to }}" class="form-control" /></div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label">{{ entry_comment }}</label>
+            <div class="col-sm-6"><input type="text" name="comment" value="" maxlength="255" class="form-control" /></div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label">{{ entry_need_call }}</label>
+            <div class="col-sm-3"><input type="checkbox" name="need_call" value="1" /></div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ footer }}

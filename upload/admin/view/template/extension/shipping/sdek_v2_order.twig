@@ -1,0 +1,122 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="pull-right">
+        <a href="{{ settings }}" class="btn btn-default"><i class="fa fa-cog"></i> {{ button_settings }}</a>
+      </div>
+      <h1>{{ heading_title_order }}</h1>
+      <ul class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+        <li><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="container-fluid">
+    {% if error_warning %}
+    <div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> {{ error_warning }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    {% if success %}
+    <div class="alert alert-success alert-dismissible"><i class="fa fa-check-circle"></i> {{ success }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-filter"></i> {{ button_filter }}</h3></div>
+      <div class="panel-body">
+        <form method="get" action="{{ filter_action }}" class="form-inline">
+          <input type="hidden" name="route" value="{{ route }}" />
+          <input type="hidden" name="{{ token_name }}" value="{{ token }}" />
+          <input type="text" name="filter_order_id" value="{{ filter.filter_order_id }}" placeholder="{{ column_order_id }}" class="form-control" />
+          <input type="text" name="filter_customer" value="{{ filter.filter_customer }}" placeholder="{{ column_customer }}" class="form-control" />
+          <select name="filter_order_status" class="form-control">
+            <option value="">{{ column_order_status }}</option>
+            {% for order_status in order_statuses %}
+            <option value="{{ order_status.order_status_id }}"{% if filter.filter_order_status == order_status.order_status_id %} selected{% endif %}>{{ order_status.name }}</option>
+            {% endfor %}
+          </select>
+          <select name="filter_cdek_status" class="form-control">
+            <option value="">{{ column_cdek_status }}</option>
+            <option value="NEW"{% if filter.filter_cdek_status == 'NEW' %} selected{% endif %}>{{ text_not_exported }}</option>
+            {% for cdek_status in cdek_statuses %}
+            <option value="{{ cdek_status.status }}"{% if filter.filter_cdek_status == cdek_status.status %} selected{% endif %}>{{ cdek_status.name ? cdek_status.name : cdek_status.status }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="filter_dispatch" value="{{ filter.filter_dispatch }}" placeholder="{{ column_cdek }}" class="form-control" />
+          <input type="text" name="filter_date_added" value="{{ filter.filter_date_added }}" placeholder="{{ column_date }}" class="form-control" />
+          <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> {{ button_filter }}</button>
+        </form>
+      </div>
+    </div>
+    <form method="post" action="{{ send }}" id="form-orders">
+      <div class="panel panel-default">
+        <div class="panel-heading">
+          <div class="pull-right">
+            <button type="submit" form="form-orders" formaction="{{ send }}" class="btn btn-primary"><i class="fa fa-send"></i> {{ button_send }}</button>
+            <button type="submit" form="form-orders" formaction="{{ update }}" class="btn btn-default"><i class="fa fa-refresh"></i> {{ button_update_status }}</button>
+            <button type="submit" form="form-orders" formaction="{{ invoice }}" formtarget="_blank" class="btn btn-default"><i class="fa fa-file-pdf-o"></i> {{ button_invoice }}</button>
+            <button type="submit" form="form-orders" formaction="{{ sticker }}" formtarget="_blank" class="btn btn-default"><i class="fa fa-barcode"></i> {{ button_sticker }}</button>
+          </div>
+          <h3 class="panel-title"><i class="fa fa-truck"></i> {{ heading_title_order }}</h3>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover">
+            <thead>
+              <tr>
+                <td style="width: 1px;" class="text-center"><input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" /></td>
+                <td class="text-right">{{ column_order_id }}</td>
+                <td class="text-left">{{ column_customer }}</td>
+                <td class="text-left">{{ column_order_status }}</td>
+                <td class="text-right">{{ column_total }}</td>
+                <td class="text-left">{{ column_date }}</td>
+                <td class="text-left">{{ column_tariff }}</td>
+                <td class="text-left">{{ column_point }}</td>
+                <td class="text-left">{{ column_cdek }}</td>
+                <td class="text-left">{{ column_cdek_status }}</td>
+                <td class="text-right">{{ column_action }}</td>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in orders %}
+              <tr>
+                <td class="text-center"><input type="checkbox" name="selected[]" value="{{ order.order_id }}" /></td>
+                <td class="text-right"><a href="{{ order.info }}">{{ order.order_id }}</a></td>
+                <td class="text-left">{{ order.customer }}</td>
+                <td class="text-left">{{ order.order_status }}</td>
+                <td class="text-right">{{ order.total }}</td>
+                <td class="text-left">{{ order.date_added }}</td>
+                <td class="text-left">{{ order.tariff_code }}</td>
+                <td class="text-left">{{ order.point }}</td>
+                <td class="text-left">{{ order.cdek_number ? order.cdek_number : order.uuid }}</td>
+                <td class="text-left">{% if order.uuid %}{{ order.status_name ? order.status_name : order.status }}{% else %}{{ text_not_exported }}{% endif %}</td>
+                <td class="text-right">
+                  <a href="{{ order.edit }}" class="btn btn-sm btn-default" title="{{ button_edit }}"><i class="fa fa-pencil"></i></a>
+                  {% if order.uuid %}
+                  <a href="{{ order.update }}" class="btn btn-sm btn-default" title="{{ button_update_status }}"><i class="fa fa-refresh"></i></a>
+                  <a href="{{ order.invoice }}" target="_blank" class="btn btn-sm btn-default" title="{{ button_invoice }}"><i class="fa fa-file-pdf-o"></i></a>
+                  <a href="{{ order.sticker }}" target="_blank" class="btn btn-sm btn-default" title="{{ button_sticker }}"><i class="fa fa-barcode"></i></a>
+                  <a href="{{ order.courier }}" class="btn btn-sm btn-default" title="{{ button_courier }}"><i class="fa fa-truck"></i></a>
+                  <a href="{{ order.remove }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-sm btn-danger" title="{{ button_delete }}"><i class="fa fa-trash-o"></i></a>
+                  {% else %}
+                  <a href="{{ order.remove_db }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-sm btn-danger" title="{{ button_delete_db }}"><i class="fa fa-times"></i></a>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td class="text-center" colspan="11">{{ text_no_results }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </form>
+    <div class="row">
+      <div class="col-sm-6 text-left">{{ pagination }}</div>
+      <div class="col-sm-6 text-right">{{ results }}</div>
+    </div>
+  </div>
+</div>
+{{ footer }}
