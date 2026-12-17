@@ -468,9 +468,60 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->response->setOutput('OK');
 	}
 
+	protected function getPlainShippingTitle($title) {
+		$title = (string)$title;
+
+		if (strpos($title, '<') === false) {
+			return $title;
+		}
+
+		$title = preg_replace('/<select\b[^>]*>.*?<\/select>/is', ' ', $title);
+		$title = preg_replace('/<a\b[^>]*>.*?<\/a>/is', ' ', $title);
+		$title = preg_replace('/<img\b[^>]*>/i', ' ', $title);
+		$title = strip_tags($title);
+		$title = html_entity_decode($title, ENT_QUOTES, 'UTF-8');
+		$title = preg_replace('/[\s\x{00A0}]+/u', ' ', $title);
+
+		return trim($title);
+	}
+
+	protected function cleanOrderShippingTitle($order_id, $data) {
+		$shipping_code = isset($data['shipping_code']) ? (string)$data['shipping_code'] : '';
+		$title = isset($data['shipping_method']) ? (string)$data['shipping_method'] : '';
+
+		if (strpos($shipping_code, $this->code . '.') !== 0 && strpos($title, 'image/catalog/' . $this->code . '/') === false) {
+			return;
+		}
+
+		$plain = $this->getPlainShippingTitle($title);
+
+		if ($plain !== '' && $plain !== $title) {
+			$this->db->query("UPDATE `" . DB_PREFIX . "order` SET shipping_method = '" . $this->db->escape($plain) . "' WHERE order_id = '" . (int)$order_id . "'");
+		}
+
+		if (!empty($data['totals']) && is_array($data['totals'])) {
+			foreach ($data['totals'] as $total) {
+				if (!isset($total['code']) || $total['code'] !== 'shipping' || empty($total['title'])) {
+					continue;
+				}
+
+				$total_title = (string)$total['title'];
+				$total_plain = $this->getPlainShippingTitle($total_title);
+
+				if ($total_plain !== '' && $total_plain !== $total_title) {
+					$this->db->query("UPDATE `" . DB_PREFIX . "order_total` SET title = '" . $this->db->escape($total_plain) . "' WHERE order_id = '" . (int)$order_id . "' AND code = 'shipping'");
+				}
+			}
+		}
+	}
+
 	public function addOrderAfter($route, $data = null, $order_id = null) {
-		if ($order_id && isset($data[0]['shipping_code'])) {
-			$this->syncExportOrder((int)$order_id, $data[0]['shipping_code']);
+		if ($order_id && isset($data[0]) && is_array($data[0])) {
+			$this->cleanOrderShippingTitle((int)$order_id, $data[0]);
+
+			if (isset($data[0]['shipping_code'])) {
+				$this->syncExportOrder((int)$order_id, $data[0]['shipping_code']);
+			}
 		}
 	}
 
