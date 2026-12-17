@@ -326,7 +326,6 @@ class Locator {
 			city_code = '" . (int)$this->val($data, ['location', 'city_code'], 0) . "',
 			code = '" . $this->db->escape($data['code']) . "',
 			name = '" . $this->db->escape($this->val($data, ['name'])) . "',
-			postal_code = '" . $this->db->escape($this->val($data, ['location', 'postal_code'])) . "',
 			longitude = '" . $this->db->escape($this->val($data, ['location', 'longitude'])) . "',
 			latitude = '" . $this->db->escape($this->val($data, ['location', 'latitude'])) . "',
 			address = '" . $this->db->escape($this->val($data, ['location', 'address'])) . "',

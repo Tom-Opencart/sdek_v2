@@ -354,11 +354,11 @@ class Core extends \Controller {
 
 
 	public function getShippingQuote($results, $points, $active) {
-		if (isset($this->session->data['api_id']) && !empty($points)) {
-			$pvzs = [];
-			$postamats = [];
-			$pts = [];
+		$pvzs = [];
+		$postamats = [];
+		$pts = [];
 
+		if (isset($this->session->data['api_id']) && !empty($points)) {
 			foreach ($points as $point) {
 				if ($point['type'] == 'PVZ') {
 					$pvzs[] = $point;
@@ -387,7 +387,7 @@ class Core extends \Controller {
 					$result['description'] .= '<div class="input-group hidden sdek_v2" data-shipping="' . $this->code . '.' . $this->code . '_' . $result['code'] . '"><div class="input-group-addon">Выбрать ПВЗ</div><select class="form-control" onchange="sdek_v2_set_pickup_id(this.value, \'' . $type . '\');">';
 
 					foreach ($pts as $pt) {
-						$result['description'] .= '<option value="' . $pt['code'] . '" ' . ($pt['code'] == $active[$type]['code'] ? 'selected="selected"' : '') . '>' . $pt['address'] . '</option>';
+						$result['description'] .= '<option value="' . $pt['code'] . '" ' . (isset($active[$type]['code']) && $pt['code'] == $active[$type]['code'] ? 'selected="selected"' : '') . '>' . $pt['address'] . '</option>';
 					}
 
 					$result['description'] .= '</select></div>';
@@ -446,133 +446,115 @@ class Core extends \Controller {
 
 			return $method_data;
 		}
+
+		return [];
 	}
 
 	public function getShippingDimensions($products) {
-		$weight = $product_weight = 0;
-		$length = $product_length = 0;
-		$width = $product_width = 0;
-		$height = $product_height = 0;
-
-		foreach ($products as $product) {
-			if ($product['shipping']) {
-				$product_weight = $this->weight->convert($product['weight'], $product['weight_class_id'], $this->config->get($this->getPrefix() . '_weight_class_id'));
-				$product_length = $this->length->convert($product['length'], $product['length_class_id'], $this->config->get($this->getPrefix() . '_length_class_id'));
-				$product_width = $this->length->convert($product['width'], $product['length_class_id'], $this->config->get($this->getPrefix() . '_length_class_id'));
-				$product_height = $this->length->convert($product['height'], $product['length_class_id'], $this->config->get($this->getPrefix() . '_length_class_id'));
-
-				$weight += (float)$product_weight;
-
-				if ($product_weight == 0 && !$this->config->get($this->getPrefix() . '_default_type')) {
-					$weight += (float)$this->config->get($this->getPrefix() . '_default_weight') * $product['quantity'];
-				}
-
-				$product_length = $product_length == 0 && !$this->config->get($this->getPrefix() . '_default_type') ? (float)$this->config->get($this->getPrefix() . '_default_length') : $product_length;
-				$product_width = $product_width == 0 && !$this->config->get($this->getPrefix() . '_default_type') ? (float)$this->config->get($this->getPrefix() . '_default_width') : $product_width;
-				$product_height = $product_height == 0 && !$this->config->get($this->getPrefix() . '_default_type') ? (float)$this->config->get($this->getPrefix() . '_default_height') : $product_height;
-
-				if (!$this->config->get($this->getPrefix() . '_default_type') && $this->config->get($this->getPrefix() . '_default_weight_type')) {
-					$weight += (float)$this->config->get($this->getPrefix() . '_default_weight') * $product['quantity'];
-				}
-
-				if (!$this->config->get($this->getPrefix() . '_default_type') && $this->config->get($this->getPrefix() . '_default_dimension_type')) {
-					$product_length = (float)$this->config->get($this->getPrefix() . '_default_length');
-					$product_width = (float)$this->config->get($this->getPrefix() . '_default_width');
-					$product_height = (float)$this->config->get($this->getPrefix() . '_default_height');
-				}
-
-				if ($this->config->get($this->getPrefix() . '_calc_type') == 1) {
-					$length += $product_length * $product['quantity'];
-
-					if ($product_width > $width) {
-						$width = $product_width;
-					}
-
-					if ($product_height > $height) {
-						$height = $product_height;
-					}
-				} elseif ($this->config->get($this->getPrefix() . '_calc_type') == 2) {
-					if ($product_length > $length) {
-						$length = $product_length;
-					}
-
-					if ($product_width > $width) {
-						$width = $product_width;
-					}
-
-					$height += $product_height * $product['quantity'];
-				} else {
-					if ($product_length > $length) {
-						$length = $product_length;
-					}
-
-					$width += $product_width * $product['quantity'];
-
-					if ($product_height > $height) {
-						$height = $product_height;
-					}
-				}
-			}
-		}
-
-		if ($this->config->get($this->getPrefix() . '_default_type')) {
-			if ($weight == 0) {
-				$weight = (float)$this->config->get($this->getPrefix() . '_default_weight');
-			}
-
-			if ($product_length == 0) {
-				$length = (float)$this->config->get($this->getPrefix() . '_default_length');
-			}
-
-			if ($product_width == 0) {
-				$width = (float)$this->config->get($this->getPrefix() . '_default_width');
-			}
-
-			if ($product_height == 0) {
-				$height = (float)$this->config->get($this->getPrefix() . '_default_height');
-			}
-		}
-
-		if ($this->config->get($this->getPrefix() . '_default_type') && $this->config->get($this->getPrefix() . '_default_weight_type')) {
-			$weight = (float)$this->config->get($this->getPrefix() . '_default_weight');
-		}
-
-		if ($this->config->get($this->getPrefix() . '_default_type') && $this->config->get($this->getPrefix() . '_default_dimension_type')) {
-			$length = (float)$this->config->get($this->getPrefix() . '_default_length');
-			$width = (float)$this->config->get($this->getPrefix() . '_default_width');
-			$height = (float)$this->config->get($this->getPrefix() . '_default_height');
-		}
-
-		if ((float)$this->config->get($this->getPrefix() . '_box_weight') > 0) {
-			if ($this->config->get($this->getPrefix() . '_box_weight_type') > 0) {
-				$box_weight = $weight * $this->config->get($this->getPrefix() . '_box_weight') / 100;
-
-				$weight += (float)$box_weight;
-			} else {
-				$weight += (float)$this->config->get($this->getPrefix() . '_box_weight');
-			}
-		}
-
-		if ((float)$this->config->get($this->getPrefix() . '_box_length') > 0) {
-			$length += (float)$this->config->get($this->getPrefix() . '_box_length');
-		}
-
-		if ((float)$this->config->get($this->getPrefix() . '_box_width') > 0) {
-			$width += (float)$this->config->get($this->getPrefix() . '_box_width');
-		}
-
-		if ((float)$this->config->get($this->getPrefix() . '_box_height') > 0) {
-			$height += (float)$this->config->get($this->getPrefix() . '_box_height');
-		}
-
-		$dimensions = [
-			'weight' => $weight,
-			'length' => $length,
-			'width'  => $width,
-			'height' => $height,
+		$prefix = $this->getPrefix();
+		$settings = [
+			'weight_class_id'        => $this->config->get($prefix . '_weight_class_id'),
+			'length_class_id'        => $this->config->get($prefix . '_length_class_id'),
+			'default_type'           => (bool)$this->config->get($prefix . '_default_type'),
+			'default_weight'         => (float)$this->getValue('default_weight', 1),
+			'default_length'         => (float)$this->config->get($prefix . '_default_length'),
+			'default_width'          => (float)$this->config->get($prefix . '_default_width'),
+			'default_height'         => (float)$this->config->get($prefix . '_default_height'),
+			'default_weight_type'    => (bool)$this->config->get($prefix . '_default_weight_type'),
+			'default_dimension_type' => (bool)$this->config->get($prefix . '_default_dimension_type'),
+			'calc_type'              => (int)$this->config->get($prefix . '_calc_type'),
+			'box_weight'             => (float)$this->config->get($prefix . '_box_weight'),
+			'box_weight_type'        => (int)$this->config->get($prefix . '_box_weight_type'),
+			'box_length'             => (float)$this->config->get($prefix . '_box_length'),
+			'box_width'              => (float)$this->config->get($prefix . '_box_width'),
+			'box_height'             => (float)$this->config->get($prefix . '_box_height'),
 		];
 
-		return $dimensions;
+		$total = [
+			'weight' => 0.0,
+			'length' => 0.0,
+			'width'  => 0.0,
+			'height' => 0.0,
+		];
+
+		foreach ($products as $product) {
+			if (empty($product['shipping'])) {
+				continue;
+			}
+
+			$quantity = (int)$product['quantity'];
+			$weight = $this->weight->convert($product['weight'], $product['weight_class_id'], $settings['weight_class_id']);
+
+			if (!$settings['default_type'] && ($weight == 0 || $settings['default_weight_type'])) {
+				$weight = $settings['default_weight'] * $quantity;
+			}
+
+			$total['weight'] += $weight;
+
+			$sizes = [
+				'length' => (float)$product['length'],
+				'width'  => (float)$product['width'],
+				'height' => (float)$product['height'],
+			];
+
+			foreach ($sizes as $name => $value) {
+				$size = (float)$this->length->convert($value, $product['length_class_id'], $settings['length_class_id']);
+
+				if (!$settings['default_type'] && ($size == 0 || $settings['default_dimension_type'])) {
+					$size = (float)$settings['default_' . $name];
+				}
+
+				$sizes[$name] = $size;
+			}
+
+			switch ($settings['calc_type']) {
+				case 1:
+					$total['length'] += $sizes['length'] * $quantity;
+					$total['width'] = max($total['width'], $sizes['width']);
+					$total['height'] = max($total['height'], $sizes['height']);
+					break;
+				case 2:
+					$total['length'] = max($total['length'], $sizes['length']);
+					$total['width'] = max($total['width'], $sizes['width']);
+					$total['height'] += $sizes['height'] * $quantity;
+					break;
+				default:
+					$total['length'] = max($total['length'], $sizes['length']);
+					$total['width'] += $sizes['width'] * $quantity;
+					$total['height'] = max($total['height'], $sizes['height']);
+					break;
+			}
+		}
+
+		if ($settings['default_type']) {
+			foreach (['weight', 'length', 'width', 'height'] as $name) {
+				if ($total[$name] == 0) {
+					$total[$name] = (float)$settings['default_' . $name];
+				}
+			}
+
+			if ($settings['default_weight_type']) {
+				$total['weight'] = (float)$settings['default_weight'];
+			}
+
+			if ($settings['default_dimension_type']) {
+				$total['length'] = (float)$settings['default_length'];
+				$total['width'] = (float)$settings['default_width'];
+				$total['height'] = (float)$settings['default_height'];
+			}
+		}
+
+		if ($settings['box_weight'] > 0) {
+			$total['weight'] += $settings['box_weight_type'] > 0 ? $total['weight'] * $settings['box_weight'] / 100 : $settings['box_weight'];
+		}
+
+		foreach (['length', 'width', 'height'] as $axis) {
+			if ($settings['box_' . $axis] > 0) {
+				$total[$axis] += $settings['box_' . $axis];
+			}
+		}
+
+		return $total;
 	}
 
 	public function getShippingStatus($variant, $weight, $total, $address) {
@@ -599,15 +581,18 @@ class Core extends \Controller {
 
 					if (!empty($stop['geo_zone'])) {
 						$stop_counter++;
-						$geo_zone_rows = 0;
+						$zone_match = false;
 
 						foreach ($stop['geo_zone'] as $geo_zone_id) {
-							$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "zone_to_geo_zone WHERE geo_zone_id = '" . (int)$geo_zone_id . "' AND country_id = '" . (int)$address['country_id'] . "' AND (zone_id = '" . (int)$address['zone_id'] . "' OR zone_id = '0')");
+							$zone_query = $this->db->query("SELECT zone_id FROM " . DB_PREFIX . "zone_to_geo_zone WHERE geo_zone_id = '" . (int)$geo_zone_id . "' AND country_id = '" . (int)$address['country_id'] . "' AND (zone_id = '" . (int)$address['zone_id'] . "' OR zone_id = '0')");
 
-							$geo_zone_rows += $query->num_rows;
+							if ($zone_query->num_rows) {
+								$zone_match = true;
+								break;
+							}
 						}
 
-						if ($geo_zone_rows > 0) {
+						if ($zone_match) {
 							$status_counter++;
 						}
 					}
@@ -615,7 +600,7 @@ class Core extends \Controller {
 					if ($stop['city_only'] != '') {
 						$stop_counter++;
 
-						if (in_array($city, explode(',', $this->getLowerCase($stop['city_only'])))) {
+						if (in_array($city, $this->parseCityList($stop['city_only']))) {
 							$status_counter++;
 						}
 					}
@@ -623,7 +608,7 @@ class Core extends \Controller {
 					if ($stop['city_exclude'] != '') {
 						$stop_counter++;
 
-						if (!in_array($city, explode(',', $this->getLowerCase($stop['city_exclude'])))) {
+						if (!in_array($city, $this->parseCityList($stop['city_exclude']))) {
 							$status_counter++;
 						}
 					}
@@ -716,23 +701,31 @@ class Core extends \Controller {
 					continue;
 				}
 
-				switch ($cost['cost_type']) {
+				$cost_type = isset($cost['cost_type']) ? (int)$cost['cost_type'] : 0;
+
+				switch ($cost_type) {
 					case 0:
-						$mod_price = $sub_total_cost;
+						$mod_price = $total_cost;
 						break;
 					case 1:
-						$mod_price = $total_cost;
+						$mod_price = $sub_total_cost;
 						break;
 					case 2:
 						$mod_price = $shipping_cost;
 						break;
+					default:
+						$mod_price = $total_cost;
+						break;
 				}
 
-				if ($cost['cost_from'] > 0 && $mod_price < $cost['cost_from']) {
+				$cost_from = isset($cost['cost_from']) ? (float)$cost['cost_from'] : 0;
+				$cost_to = isset($cost['cost_to']) ? (float)$cost['cost_to'] : 0;
+
+				if ($cost_from > 0 && $mod_price < $cost_from) {
 					continue;
 				}
 
-				if ($cost['cost_to'] > 0 && $mod_price > $cost['cost_to']) {
+				if ($cost_to > 0 && $mod_price > $cost_to) {
 					continue;
 				}
 
@@ -741,71 +734,78 @@ class Core extends \Controller {
 				}
 
 				if (!empty($cost['geo_zone'])) {
-					$geo_zone_rows = 0;
+					$zone_match = false;
 
 					foreach ($cost['geo_zone'] as $geo_zone_id) {
-						$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "zone_to_geo_zone WHERE geo_zone_id = '" . (int)$geo_zone_id . "' AND country_id = '" . (int)$address['country_id'] . "' AND (zone_id = '" . (int)$address['zone_id'] . "' OR zone_id = '0')");
+						$zone_query = $this->db->query("SELECT zone_id FROM " . DB_PREFIX . "zone_to_geo_zone WHERE geo_zone_id = '" . (int)$geo_zone_id . "' AND country_id = '" . (int)$address['country_id'] . "' AND (zone_id = '" . (int)$address['zone_id'] . "' OR zone_id = '0')");
 
-						$geo_zone_rows += $query->num_rows;
+						if ($zone_query->num_rows) {
+							$zone_match = true;
+							break;
+						}
 					}
 
-					if (!$geo_zone_rows) {
+					if (!$zone_match) {
 						continue;
 					}
 				}
 
 				$city = $this->getLowerCase($address['city']);
 
-				if ($cost['city_only'] != '' && !in_array($city, explode(',', $cost['city_only']))) {
+				if (!empty($cost['city_only']) && !in_array($city, $this->parseCityList($cost['city_only']))) {
 					continue;
 				}
 
-				if ($cost['city_exclude'] != '' && in_array($city, explode(',', $cost['city_exclude']))) {
+				if (!empty($cost['city_exclude']) && in_array($city, $this->parseCityList($cost['city_exclude']))) {
 					continue;
 				}
 
-				if ($cost['weight_min'] != '' && $cost['weight_min'] >= 0 && (float)$weight < (float)$cost['weight_min']) {
+				$weight_min = isset($cost['weight_min']) && $cost['weight_min'] !== '' ? (float)$cost['weight_min'] : null;
+				$weight_max = isset($cost['weight_max']) && $cost['weight_max'] !== '' ? (float)$cost['weight_max'] : null;
+
+				if ($weight_min !== null && $weight_min >= 0 && (float)$weight < $weight_min) {
 					continue;
 				}
 
-				if ($cost['weight_max'] != '' && $cost['weight_max'] >= 0 && (float)$weight > (float)$cost['weight_max']) {
+				if ($weight_max !== null && $weight_max >= 0 && (float)$weight > $weight_max) {
 					continue;
 				}
 
-				switch ($cost['source']) {
+				$source = isset($cost['source']) ? (int)$cost['source'] : 0;
+				$cost_value = isset($cost['value']) ? (float)$cost['value'] : 0;
+
+				switch ($source) {
 					case 0:
-						$value = (float)$cost['value'];
+						$value = $cost_value;
 						break;
 					case 1:
-						$value = (float)($total_cost * $cost['value'] / 100);
+						$value = $total_cost * $cost_value / 100;
 						break;
 					case 2:
-						$value = (float)($sub_total_cost * $cost['value'] / 100);
+						$value = $sub_total_cost * $cost_value / 100;
 						break;
 					case 3:
-						$value = (float)($shipping_cost * $cost['value'] / 100);
+						$value = $shipping_cost * $cost_value / 100;
 						break;
 					case 4:
-						$value = (float)($weight * $cost['value']);
+						$value = $weight * $cost_value;
 						break;
 					default:
-						$value = (float)$cost['value'];
+						$value = $cost_value;
 						break;
 				}
 
-				switch ($cost['action']) {
-					case '+':
-						$price += $value;
-						break;
-					case '-':
-						$price -= $value;
-						break;
-					case '=':
-						$price = $value;
-						break;
+				$action = isset($cost['action']) ? $cost['action'] : '+';
+
+				if ($action == '-') {
+					$price -= $value;
+				} elseif ($action == '=') {
+					$price = $value;
+				} else {
+					$price += $value;
 				}
 
-				if (!$cost['position']) {
+				if (empty($cost['position'])) {
 					$price_total = $price;
 				}
 			}
@@ -828,61 +828,46 @@ class Core extends \Controller {
 	}
 
 	public function getCheepShipping($data) {
-		if ($this->config->get($this->getPrefix() . '_cheep')) {
-			$pickups = [];
-			$postamats = [];
-			$couriers = [];
-			$price_pickup = 0;
-			$price_postamat = 0;
-			$price_courier = 0;
-
-			$statics = new \Config();
-			$statics->load($this->code);
-
-			foreach ($data as $shipping) {
-				if (in_array((string)$shipping['code'], $statics->get('variants_postamat'))) {
-					$postamats[] = $shipping;
-				} elseif (in_array((string)$shipping['code'], $statics->get('variants_map'))) {
-					$pickups[] = $shipping;
-				} else {
-					$couriers[] = $shipping;
-				}
-			}
-
-			if (!empty($pickups) && count($pickups) > 1) {
-				foreach ($pickups as $key => $shipping) {
-					if ($key == 0 || $shipping['cost'] <= $price_pickup) {
-						$price_pickup = $shipping['cost'];
-						$pickups = [];
-						$pickups[] = $shipping;
-					}
-				}
-			}
-
-			if (!empty($postamats) && count($postamats) > 1) {
-				foreach ($postamats as $key => $shipping) {
-					if ($key == 0 || $shipping['cost'] <= $price_postamat) {
-						$price_postamat = $shipping['cost'];
-						$postamats = [];
-						$postamats[] = $shipping;
-					}
-				}
-			}
-
-			if (!empty($couriers) && count($couriers) > 1) {
-				foreach ($couriers as $key => $shipping) {
-					if ($key == 0 || $shipping['cost'] <= $price_courier) {
-						$price_courier = $shipping['cost'];
-						$couriers = [];
-						$couriers[] = $shipping;
-					}
-				}
-			}
-
-			$data = array_merge($pickups, $postamats, $couriers);
+		if (!$this->config->get($this->getPrefix() . '_cheep')) {
+			return $data;
 		}
 
-		return $data;
+		$statics = new \Config();
+		$statics->load($this->code);
+
+		$postamat_codes = (array)$statics->get('variants_postamat');
+		$map_codes = (array)$statics->get('variants_map');
+		$groups = ['pvz' => [], 'postamat' => [], 'courier' => []];
+
+		foreach ($data as $shipping) {
+			$tariff = (string)$shipping['code'];
+
+			if (in_array($tariff, $postamat_codes, true)) {
+				$groups['postamat'][] = $shipping;
+			} elseif (in_array($tariff, $map_codes, true)) {
+				$groups['pvz'][] = $shipping;
+			} else {
+				$groups['courier'][] = $shipping;
+			}
+		}
+
+		$result = [];
+
+		foreach ($groups as $items) {
+			$cheapest = null;
+
+			foreach ($items as $item) {
+				if ($cheapest === null || $item['cost'] <= $cheapest['cost']) {
+					$cheapest = $item;
+				}
+			}
+
+			if ($cheapest !== null) {
+				$result[] = $cheapest;
+			}
+		}
+
+		return $result;
 	}
 
 	public function getShippingTitle($variant, $city, $city_code, $min, $max, $type, $active, $title_inputs, $point_fields, $points) {
@@ -895,7 +880,7 @@ class Core extends \Controller {
 			$phone = isset($active['pvz']['phone']) ? $active['pvz']['phone'] : null;
 			$shedule = isset($active['pvz']['shedule']) ? $active['pvz']['shedule'] : null;
 			$code = isset($active['pvz']['code']) ? $active['pvz']['code'] : null;
-			$select = $this->getShippingSelect('pvz', $variant, $active['pvz']['code'], $points);
+			$select = $this->getShippingSelect('pvz', $variant, isset($active['pvz']['code']) ? $active['pvz']['code'] : '', $points);
 			$button = $this->getShippingButton($city_code, $variant, 'pvz');
 		} elseif (in_array((string)$variant, $statics->get('variants_postamat'))) {
 			$address = isset($active['postamat']['address']) ? $active['postamat']['address'] : null;
@@ -903,7 +888,7 @@ class Core extends \Controller {
 			$phone = isset($active['postamat']['phone']) ? $active['postamat']['phone'] : null;
 			$shedule = isset($active['postamat']['shedule']) ? $active['postamat']['shedule'] : null;
 			$code = isset($active['postamat']['code']) ? $active['postamat']['code'] : null;
-			$select = $this->getShippingSelect('postamat', $variant, $active['postamat']['code'], $points);
+			$select = $this->getShippingSelect('postamat', $variant, isset($active['postamat']['code']) ? $active['postamat']['code'] : '', $points);
 			$button = $this->getShippingButton($city_code, $variant, 'postamat');
 		} else {
 			$address = null;
@@ -938,37 +923,27 @@ class Core extends \Controller {
 
 	public function getShippingDays($variant, $min, $max, $separator = '-') {
 		$add = (int)$this->config->get($this->getPrefix() . '_add_day_' . $variant) + (int)$this->config->get($this->getPrefix() . '_add_days');
-		$days = $min == $max ? $min : $min . $separator . $max;
+		$min = (int)$min;
+		$max = (int)$max;
+		$numbers = null;
 
-		if (stripos($days, $separator)) {
-			$numbers = explode($separator, $days);
-
-			$last = $numbers[1];
-			$days = implode($separator, $numbers);
+		if ($min != $max) {
+			$numbers = [$min, $max];
 		} elseif ($this->config->get($this->getPrefix() . '_daymodifier')) {
-			$last = $days + 1;
-			$days = $days . $separator . $last;
-		} else {
-			$last = $days;
+			$numbers = [$min, $min + 1];
 		}
 
-		if ($add > 0) {
-			if (isset($numbers)) {
+		if ($numbers !== null) {
+			if ($add > 0) {
 				$numbers[0] += $add;
 				$numbers[1] += $add;
-
-				if ($numbers[0] == $numbers[1]) {
-					$days = $numbers[0];
-				} else {
-					$days = implode($separator, $numbers);
-				}
-
-				$last = $numbers[1];
-			} elseif (is_numeric($days)) {
-				$days += $add;
-
-				$last = $days;
 			}
+
+			$days = $numbers[0] == $numbers[1] ? (string)$numbers[0] : $numbers[0] . $separator . $numbers[1];
+			$last = $numbers[1];
+		} else {
+			$days = $min + ($add > 0 ? $add : 0);
+			$last = $days;
 		}
 
 		return $days . $this->getNumericСases($last);
@@ -980,14 +955,21 @@ class Core extends \Controller {
 
 	public function getShippingDate($variant, $min, $max, $separator = '-') {
 		$add = (int)$this->config->get($this->getPrefix() . '_add_day_' . $variant) + (int)$this->config->get($this->getPrefix() . '_add_days');
-		$min = date('d M', strtotime('+' . ((int)$min + (int)$add) . ' day', strtotime(date('H:i:s'))));
-		$max = date('d M', strtotime('+' . ((int)$max + (int)$add) . ' day', strtotime(date('H:i:s'))));
+		$timezone = (string)$this->config->get($this->getPrefix() . '_timezone');
 
-		$months_input = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-		$months_output = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+		try {
+			$zone = new \DateTimeZone($timezone !== '' ? $timezone : date_default_timezone_get());
+		} catch (\Exception $e) {
+			$zone = new \DateTimeZone(date_default_timezone_get());
+		}
 
-		$min = str_replace($months_input, $months_output, $min);
-		$max = str_replace($months_input, $months_output, $max);
+		$now = new \DateTime('now', $zone);
+		$min_date = (clone $now)->modify('+' . ((int)$min + $add) . ' days');
+		$max_date = (clone $now)->modify('+' . ((int)$max + $add) . ' days');
+		$months = [1 => 'янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+		$min = $min_date->format('d') . ' ' . $months[(int)$min_date->format('n')];
+		$max = $max_date->format('d') . ' ' . $months[(int)$max_date->format('n')];
 
 		return $min == $max ? $min : $min . $separator . $max;
 	}
@@ -998,6 +980,20 @@ class Core extends \Controller {
 
 	public function getLowerCase($str) {
 		return mb_strtolower(trim($str));
+	}
+
+	public function parseCityList($value) {
+		$cities = [];
+
+		foreach (explode(',', $this->getLowerCase((string)$value)) as $city) {
+			$city = trim($city);
+
+			if ($city !== '') {
+				$cities[] = $city;
+			}
+		}
+
+		return $cities;
 	}
 
 	public function getShippingSelect($type, $variant, $active, $points) {
@@ -1013,7 +1009,11 @@ class Core extends \Controller {
 	}
 
 	public function getShippingButton($city_code, $variant, $type = false) {
-		return '<a class="' . $this->config->get($this->getPrefix() . '_map_class') . ' sdek_open_map"' . ($this->config->get($this->getPrefix() . '_map_style') ? ' style="' . $this->config->get($this->getPrefix() . '_map_style') . '"' : '') . ' onclick="' . $this->code . '_show_map(\'' . $city_code . '\', \'' . $variant . '\', \'' . $type . '\'); return false;">' . html_entity_decode(isset($this->config->get($this->getPrefix() . '_map_button')[$this->config->get('config_language_id')]) ? $this->config->get($this->getPrefix() . '_map_button')[$this->config->get('config_language_id')] : '') . '</a>';
+		$buttons = $this->config->get($this->getPrefix() . '_map_button');
+		$language_id = $this->config->get('config_language_id');
+		$label = is_array($buttons) && isset($buttons[$language_id]) ? $buttons[$language_id] : '';
+
+		return '<a class="' . $this->config->get($this->getPrefix() . '_map_class') . ' sdek_open_map"' . ($this->config->get($this->getPrefix() . '_map_style') ? ' style="' . $this->config->get($this->getPrefix() . '_map_style') . '"' : '') . ' onclick="' . $this->code . '_show_map(\'' . $city_code . '\', \'' . $variant . '\', \'' . $type . '\'); return false;">' . html_entity_decode($label) . '</a>';
 	}
 
 	public function setShippingTitle($title) {

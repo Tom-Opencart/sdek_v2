@@ -185,6 +185,12 @@ class Api {
 			}
 		}
 
+		if (is_array($decoded) && isset($decoded['errors']) && is_array($decoded['errors'])) {
+			foreach ($decoded['errors'] as $e) {
+				$errors[] = is_array($e) ? (isset($e['message']) ? $e['message'] : (isset($e['code']) ? $e['code'] : '')) : (string)$e;
+			}
+		}
+
 		$this->sdek->sendLog($ok && !$errors ? 1 : 0, $method, $body ? $body : [], $pdf ? true : ($decoded ? $decoded : (string)$raw));
 
 		return ['http' => $info['http_code'], 'body' => $pdf ? $raw : $decoded, 'pdf' => $pdf, 'errors' => $errors];

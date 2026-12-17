@@ -40,7 +40,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 	}
 
 	public function getOrderInfo($order_id) {
-		$query = $this->db->query("SELECT e.*, o.firstname, o.lastname, o.email, o.telephone, o.total, o.currency_code, o.currency_value, o.language_id, o.order_status_id, o.date_added FROM `" . DB_PREFIX . $this->code . "_order` e LEFT JOIN `" . DB_PREFIX . "order` o ON e.order_id = o.order_id WHERE e.order_id = '" . (int)$order_id . "'");
+		$query = $this->db->query("SELECT e.*, o.firstname, o.lastname, o.email, o.telephone, o.total, o.currency_code, o.currency_value, o.language_id, o.order_status_id, o.date_added, o.shipping_firstname, o.shipping_lastname, o.shipping_city, o.shipping_address_1, o.shipping_address_2, o.shipping_postcode, o.comment AS order_comment FROM `" . DB_PREFIX . $this->code . "_order` e LEFT JOIN `" . DB_PREFIX . "order` o ON e.order_id = o.order_id WHERE e.order_id = '" . (int)$order_id . "'");
 
 		return $query->row;
 	}
@@ -198,25 +198,23 @@ class ModelExtensionShippingSdekV2 extends Model {
 		return $products;
 	}
 
-	public function buildOrder($order_id, $places = [], $assign = [], $services = []) {
+	public function getOrderItems($order_id, $order = null) {
 		$prefix = $this->sdek->getPrefix();
 
 		$this->load->model('sale/order');
 
-		$order = $this->model_sale_order->getOrder($order_id);
-		$row = $this->getExportOrder($order_id);
+		if (!$order) {
+			$order = $this->model_sale_order->getOrder($order_id);
+		}
 
-		if (!$order || !$row) {
-			return false;
+		if (!$order) {
+			return [];
 		}
 
 		$weight_class_id = $this->config->get($prefix . '_weight_class_id');
 		$length_class_id = $this->config->get($prefix . '_length_class_id');
 		$contract_currency = $this->config->get($prefix . '_currency');
-
-		$cod_codes = array_filter(array_map('trim', explode(',', (string)$this->config->get($prefix . '_cod_codes'))));
-		$is_cod = in_array($order['payment_code'], $cod_codes);
-
+		$is_cod = $this->isCodOrder($order);
 		$items = [];
 
 		foreach ($this->model_sale_order->getOrderProducts($order_id) as $product) {
@@ -238,8 +236,32 @@ class ModelExtensionShippingSdekV2 extends Model {
 				$height = $length_class_id ? $this->length->convert($info['height'], $info['length_class_id'], $length_class_id) : $info['height'];
 			}
 
-			$weight = (int)round($this->toNumber($weight, (float)$this->config->get($prefix . '_default_weight') * 1000));
-			$weight = max(1, $weight);
+			$options = $this->db->query("SELECT pov.weight, pov.weight_prefix FROM `" . DB_PREFIX . "order_option` oo LEFT JOIN `" . DB_PREFIX . "product_option_value` pov ON (oo.product_option_value_id = pov.product_option_value_id) WHERE oo.order_id = '" . (int)$order_id . "' AND oo.order_product_id = '" . (int)$product['order_product_id'] . "'")->rows;
+			$option_weight_class_id = (int)$this->config->get('config_weight_class_id');
+
+			foreach ($options as $option) {
+				if (empty($option['weight'])) {
+					continue;
+				}
+
+				if ($weight_class_id && $option_weight_class_id) {
+					$option_weight = $this->weight->convert($option['weight'], $option_weight_class_id, $weight_class_id) * 1000;
+				} else {
+					$option_weight = (float)$option['weight'] * 1000;
+				}
+
+				if (isset($option['weight_prefix']) && $option['weight_prefix'] == '-') {
+					$weight -= $option_weight;
+				} else {
+					$weight += $option_weight;
+				}
+			}
+
+			if ($weight <= 0) {
+				$weight = (float)$this->config->get($prefix . '_default_weight') * 1000;
+			}
+
+			$weight = max(1, (int)round($weight));
 
 			$length = $this->toNumber($length, (float)$this->config->get($prefix . '_default_length'));
 			$width = $this->toNumber($width, (float)$this->config->get($prefix . '_default_width'));
@@ -258,41 +280,33 @@ class ModelExtensionShippingSdekV2 extends Model {
 			$sku = $info && $info['sku'] !== '' ? $info['sku'] : $product['model'];
 
 			$items[] = [
-				'op'       => (int)$product['order_product_id'],
-				'qty'      => $quantity,
-				'dim'      => [$length, $width, $height],
-				'name'     => mb_substr($product['name'], 0, 255),
-				'ware_key' => mb_substr((string)($sku !== '' ? $sku : $product['product_id']), 0, 20),
-				'payment'  => ['value' => $is_cod ? $price : 0],
-				'cost'     => $price,
-				'weight'   => $weight,
-				'amount'   => $quantity,
+				'order_product_id' => (int)$product['order_product_id'],
+				'product_id'       => (int)$product['product_id'],
+				'name'             => mb_substr($product['name'], 0, 255),
+				'ware_key'         => mb_substr((string)($sku !== '' ? $sku : $product['product_id']), 0, 20),
+				'quantity'         => $quantity,
+				'weight'           => $weight,
+				'length'           => $length,
+				'width'            => $width,
+				'height'           => $height,
+				'price'            => $price,
+				'payment'          => $is_cod ? $price : 0,
+				'vat_rate'         => '',
+				'vat_sum'          => '',
 			];
 		}
 
-		if (!$items) {
-			return false;
-		}
-
-		$cod_sum = 0;
-
-		if ($is_cod) {
-			foreach ($this->model_sale_order->getOrderTotals($order_id) as $total) {
-				if ($total['code'] == 'shipping' || $total['code'] == 'sdek_v2_cod') {
-					$cod_sum += $total['value'];
-				}
-			}
-
+		if ($items && $is_cod) {
 			$goods_sum = 0;
 
 			foreach ($items as $item) {
-				$goods_sum += $item['payment']['value'] * $item['qty'];
+				$goods_sum += $item['payment'] * $item['quantity'];
 			}
 
+			$cod_sum = $this->getOrderCodSum($order_id, $order);
 			$order_total = (float)$order['total'];
 
 			if ($contract_currency) {
-				$cod_sum = $this->currency->convert($cod_sum, $this->config->get('config_currency'), $contract_currency);
 				$order_total = $this->currency->convert($order_total, $this->config->get('config_currency'), $contract_currency);
 			}
 
@@ -302,90 +316,248 @@ class ModelExtensionShippingSdekV2 extends Model {
 				$ratio = $goods_target / $goods_sum;
 
 				foreach ($items as $key => $item) {
-					$items[$key]['payment']['value'] = round($item['payment']['value'] * $ratio, 2);
+					$items[$key]['payment'] = round($item['payment'] * $ratio, 2);
 				}
 			}
 		}
 
-		$places = is_array($places) && $places ? $places : [1 => []];
+		return $items;
+	}
 
-		$first = (int)min(array_keys($places));
+	protected function isCodOrder($order) {
+		$prefix = $this->sdek->getPrefix();
+		$cod_codes = array_filter(array_map('trim', explode(',', (string)$this->config->get($prefix . '_cod_codes'))));
 
-		$grouped = [];
+		return in_array($order['payment_code'], $cod_codes);
+	}
 
-		foreach ($items as $item) {
-			$place = isset($assign[$item['op']]) ? (int)$assign[$item['op']] : $first;
+	protected function getOrderCodSum($order_id, $order) {
+		$prefix = $this->sdek->getPrefix();
+		$cod_sum = 0;
 
-			if (!isset($places[$place])) {
-				$place = $first;
-			}
-
-			$grouped[$place][] = $item;
+		if (!$this->isCodOrder($order)) {
+			return 0;
 		}
 
-		ksort($grouped);
+		foreach ($this->model_sale_order->getOrderTotals($order_id) as $total) {
+			if ($total['code'] == 'shipping' || $total['code'] == 'sdek_v2_cod') {
+				$cod_sum += $total['value'];
+			}
+		}
 
-		$packages = [];
+		$contract_currency = $this->config->get($prefix . '_currency');
 
-		foreach ($grouped as $place => $place_items) {
-			$weight = 0;
-			$max_length = 0;
-			$max_width = 0;
-			$sum_height = 0;
+		if ($contract_currency) {
+			$cod_sum = $this->currency->convert($cod_sum, $this->config->get('config_currency'), $contract_currency);
+		}
 
-			foreach ($place_items as $item) {
-				$weight += $item['weight'] * $item['qty'];
-				$max_length = max($max_length, $item['dim'][0]);
-				$max_width = max($max_width, $item['dim'][1]);
-				$sum_height += $item['dim'][2] * $item['qty'];
+		return $cod_sum;
+	}
+
+	public function buildOrder($order_id, $places = [], $assign = [], $services = [], $overrides = []) {
+		$prefix = $this->sdek->getPrefix();
+
+		$this->load->model('sale/order');
+
+		$order = $this->model_sale_order->getOrder($order_id);
+		$row = $this->getExportOrder($order_id);
+
+		if (!$order || !$row) {
+			return false;
+		}
+
+		$overrides = is_array($overrides) ? $overrides : [];
+
+		$contract_currency = $this->config->get($prefix . '_currency');
+		$is_cod = $this->isCodOrder($order);
+		$cod_sum = $is_cod ? $this->getOrderCodSum($order_id, $order) : 0;
+		$base_items = $this->getOrderItems($order_id, $order);
+
+		if (!$base_items) {
+			return false;
+		}
+
+		$pack_mode = isset($overrides['pack_mode']) && $overrides['pack_mode'] === 'separate' ? 'separate' : 'single';
+		$delivery_cost = isset($overrides['delivery_cost']) && $overrides['delivery_cost'] !== '' ? round((float)$overrides['delivery_cost'], 2) : round($cod_sum, 2);
+		$delivery_vat_rate = isset($overrides['delivery_vat_rate']) ? trim((string)$overrides['delivery_vat_rate']) : '';
+		$delivery_vat_sum = isset($overrides['delivery_vat_sum']) ? trim((string)$overrides['delivery_vat_sum']) : '';
+		$items = [];
+
+		foreach ($base_items as $base_item) {
+			$op = (int)$base_item['order_product_id'];
+			$item_overrides = isset($overrides['items'][$op]) && is_array($overrides['items'][$op]) ? $overrides['items'][$op] : [];
+
+			$weight = isset($item_overrides['weight']) ? max(1, (int)$item_overrides['weight']) : (int)$base_item['weight'];
+			$price = isset($item_overrides['price']) ? round((float)$item_overrides['price'], 2) : (float)$base_item['price'];
+			$payment = isset($item_overrides['payment']) ? round((float)$item_overrides['payment'], 2) : (float)$base_item['payment'];
+			$vat_rate = isset($item_overrides['vat_rate']) ? trim((string)$item_overrides['vat_rate']) : '';
+			$vat_sum = isset($item_overrides['vat_sum']) ? trim((string)$item_overrides['vat_sum']) : '';
+			$length = isset($item_overrides['length']) ? (float)$item_overrides['length'] : (float)$base_item['length'];
+			$width = isset($item_overrides['width']) ? (float)$item_overrides['width'] : (float)$base_item['width'];
+			$height = isset($item_overrides['height']) ? (float)$item_overrides['height'] : (float)$base_item['height'];
+			$quantity = isset($item_overrides['quantity']) ? max(1, (int)$item_overrides['quantity']) : (int)$base_item['quantity'];
+			$ware_key = isset($item_overrides['ware_key']) && trim((string)$item_overrides['ware_key']) !== '' ? mb_substr(trim((string)$item_overrides['ware_key']), 0, 20) : $base_item['ware_key'];
+			$item_name = isset($item_overrides['comment']) && trim((string)$item_overrides['comment']) !== '' ? mb_substr(trim((string)$item_overrides['comment']), 0, 255) : $base_item['name'];
+
+			$payment_data = ['value' => $payment];
+
+			if ($vat_rate !== '') {
+				$payment_data['vat_rate'] = (float)$vat_rate;
 			}
 
-			$set = $places[$place];
-
-			if (!$set && count($places) == 1 && $row['weight'] > 0) {
-				$set = ['weight' => (int)$row['weight']];
+			if ($vat_sum !== '') {
+				$payment_data['vat_sum'] = round((float)$vat_sum, 2);
 			}
 
-			foreach ($place_items as $key => $item) {
-				unset($place_items[$key]['op'], $place_items[$key]['qty'], $place_items[$key]['dim']);
-			}
-
-			$packages[] = [
-				'number'  => (string)$place,
-				'weight'  => max(1, (int)(!empty($set['weight']) ? $set['weight'] : $weight)),
-				'length'  => max(1, (int)(!empty($set['length']) ? $set['length'] : ceil($max_length))),
-				'width'   => max(1, (int)(!empty($set['width']) ? $set['width'] : ceil($max_width))),
-				'height'  => max(1, (int)(!empty($set['height']) ? $set['height'] : ceil($sum_height))),
-				'comment' => 'Заказ ' . (int)$order_id . ', место ' . (int)$place,
-				'items'   => array_values($place_items),
+			$items[] = [
+				'op'       => $op,
+				'qty'      => $quantity,
+				'dim'      => [$length, $width, $height],
+				'name'     => $item_name,
+				'ware_key' => $ware_key,
+				'payment'  => $payment_data,
+				'cost'     => $price,
+				'weight'   => $weight,
+				'amount'   => $quantity,
 			];
 		}
 
-		$phone = preg_replace('/[^0-9+]/', '', (string)$order['telephone']);
+		if ($pack_mode === 'separate') {
+			$packages = [];
+			$number = 0;
+
+			foreach ($items as $item) {
+				$number++;
+
+				$package_item = $item;
+				unset($package_item['op'], $package_item['qty'], $package_item['dim']);
+
+				$packages[] = [
+					'number'  => (string)$number,
+					'weight'  => max(1, (int)round($item['weight'] * $item['qty'])),
+					'length'  => max(1, (int)ceil($item['dim'][0])),
+					'width'   => max(1, (int)ceil($item['dim'][1])),
+					'height'  => max(1, (int)ceil($item['dim'][2])),
+					'comment' => 'Заказ ' . (int)$order_id . ', место ' . $number,
+					'items'   => [$package_item],
+				];
+			}
+		} else {
+			$places = is_array($places) && $places ? $places : [1 => []];
+
+			$first = (int)min(array_keys($places));
+
+			$grouped = [];
+
+			foreach ($items as $item) {
+				$place = isset($assign[$item['op']]) ? (int)$assign[$item['op']] : $first;
+
+				if (!isset($places[$place])) {
+					$place = $first;
+				}
+
+				$grouped[$place][] = $item;
+			}
+
+			ksort($grouped);
+
+			$packages = [];
+
+			foreach ($grouped as $place => $place_items) {
+				$weight = 0;
+				$max_length = 0;
+				$max_width = 0;
+				$sum_height = 0;
+
+				foreach ($place_items as $item) {
+					$weight += $item['weight'] * $item['qty'];
+					$max_length = max($max_length, $item['dim'][0]);
+					$max_width = max($max_width, $item['dim'][1]);
+					$sum_height += $item['dim'][2] * $item['qty'];
+				}
+
+				$set = $places[$place];
+
+				if (!$set && count($places) == 1 && $row['weight'] > 0) {
+					$set = ['weight' => (int)$row['weight']];
+				}
+
+				foreach ($place_items as $key => $item) {
+					unset($place_items[$key]['op'], $place_items[$key]['qty'], $place_items[$key]['dim']);
+				}
+
+				$packages[] = [
+					'number'  => (string)$place,
+					'weight'  => max(1, (int)(!empty($set['weight']) ? $set['weight'] : $weight)),
+					'length'  => max(1, (int)(!empty($set['length']) ? $set['length'] : ceil($max_length))),
+					'width'   => max(1, (int)(!empty($set['width']) ? $set['width'] : ceil($max_width))),
+					'height'  => max(1, (int)(!empty($set['height']) ? $set['height'] : ceil($sum_height))),
+					'comment' => 'Заказ ' . (int)$order_id . ', место ' . (int)$place,
+					'items'   => array_values($place_items),
+				];
+			}
+		}
+
+		$recipient_name = isset($overrides['recipient_name'])
+			? trim((string)$overrides['recipient_name'])
+			: trim((string)$order['shipping_firstname'] . ' ' . (string)$order['shipping_lastname']);
+
+		if ($recipient_name === '') {
+			$recipient_name = trim((string)$order['firstname'] . ' ' . (string)$order['lastname']);
+		}
+
+		$recipient_phone = isset($overrides['recipient_phone'])
+			? trim((string)$overrides['recipient_phone'])
+			: trim((string)$order['telephone']);
+
+		$phone = preg_replace('/[^0-9+]/', '', $recipient_phone);
 
 		$recipient = [
-			'name'   => trim($order['shipping_firstname'] . ' ' . $order['shipping_lastname']) !== '' ? trim($order['shipping_firstname'] . ' ' . $order['shipping_lastname']) : trim($order['firstname'] . ' ' . $order['lastname']),
+			'name'   => $recipient_name,
 			'phones' => [['number' => $phone]],
 		];
 
-		if ($order['email']) {
-			$recipient['email'] = $order['email'];
+		$recipient_email = isset($overrides['recipient_email'])
+			? trim((string)$overrides['recipient_email'])
+			: trim((string)$order['email']);
+
+		if ($recipient_email !== '') {
+			$recipient['email'] = $recipient_email;
+		}
+
+		$comment = isset($overrides['comment']) ? trim((string)$overrides['comment']) : trim((string)$order['comment']);
+
+		$delivery_recipient_cost = ['value' => $delivery_cost];
+
+		if ($delivery_vat_rate !== '') {
+			$delivery_recipient_cost['vat_rate'] = (float)$delivery_vat_rate;
+		}
+
+		if ($delivery_vat_sum !== '') {
+			$delivery_recipient_cost['vat_sum'] = round((float)$delivery_vat_sum, 2);
 		}
 
 		$payload = [
 			'type'                    => (int)$this->config->get($prefix . '_order_type') == 2 ? 2 : 1,
 			'number'                  => (string)$order_id,
 			'tariff_code'             => (int)$row['tariff_code'],
-			'comment'                 => mb_substr((string)$order['comment'], 0, 255),
+			'comment'                 => mb_substr($comment, 0, 255),
 			'recipient'               => $recipient,
 			'packages'                => $packages,
-			'delivery_recipient_cost' => ['value' => round($cod_sum, 2)],
+			'delivery_recipient_cost' => $delivery_recipient_cost,
 		];
 
-		$allowed = (array)$this->statics->get('order_service_codes');
+		$allowed = [];
+
+		foreach ((array)$this->statics->get('services') as $service) {
+			if (isset($service['code'])) {
+				$allowed[] = $service['code'];
+			}
+		}
+
 		$service_list = [];
 
-		foreach ((array)$services as $code) {
+		foreach (array_merge((array)$this->config->get($prefix . '_services'), (array)$services) as $code) {
 			if (in_array($code, $allowed, true) && !in_array(['code' => $code], $service_list, true)) {
 				$service_list[] = ['code' => $code];
 			}
@@ -398,12 +570,24 @@ class ModelExtensionShippingSdekV2 extends Model {
 		if ($row['delivery_point']) {
 			$payload['delivery_point'] = $row['delivery_point'];
 		} else {
-			$to = ['address' => trim($order['shipping_address_1'] . ' ' . $order['shipping_address_2'])];
+			$to_address = isset($overrides['to_address'])
+				? trim((string)$overrides['to_address'])
+				: trim((string)$order['shipping_address_1'] . ' ' . (string)$order['shipping_address_2']);
 
-			if ($row['to_location_code']) {
-				$to['code'] = (int)$row['to_location_code'];
+			$to_city = isset($overrides['to_city'])
+				? trim((string)$overrides['to_city'])
+				: trim((string)$order['shipping_city']);
+
+			$to_city_code = isset($overrides['to_city_code'])
+				? (int)$overrides['to_city_code']
+				: (int)$row['to_location_code'];
+
+			$to = ['address' => $to_address];
+
+			if ($to_city_code > 0) {
+				$to['code'] = $to_city_code;
 			} else {
-				$to['city'] = $order['shipping_city'];
+				$to['city'] = $to_city;
 			}
 
 			if ($order['shipping_postcode']) {
@@ -429,6 +613,32 @@ class ModelExtensionShippingSdekV2 extends Model {
 				'name'   => (string)$this->config->get($prefix . '_sender_name'),
 				'phones' => [['number' => (string)$this->config->get($prefix . '_sender_phone')]],
 			];
+		}
+
+		$seller = [];
+
+		$seller_fields = [
+			'seller_name'      => 'name',
+			'seller_inn'       => 'inn',
+			'seller_phone'     => 'phone',
+			'seller_address'   => 'address',
+			'seller_ownership' => 'ownership_form',
+		];
+
+		foreach ($seller_fields as $override_key => $api_key) {
+			if (!isset($overrides[$override_key])) {
+				continue;
+			}
+
+			$value = trim((string)$overrides[$override_key]);
+
+			if ($value !== '') {
+				$seller[$api_key] = mb_substr($value, 0, 255);
+			}
+		}
+
+		if ($seller) {
+			$payload['seller'] = $seller;
 		}
 
 		return $payload;

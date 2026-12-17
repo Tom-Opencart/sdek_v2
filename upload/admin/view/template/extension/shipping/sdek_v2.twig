@@ -1,11 +1,30 @@
 {{ header }}
 {{ column_left }}
 <div id="content">
+<style>
+.sdek-v2 .btn-group[data-toggle="buttons"] > label.btn.active { background-color: #286090; border-color: #204d74; color: #fff; box-shadow: inset 0 3px 5px rgba(0, 0, 0, .125); }
+.sdek-v2 .btn-group[data-toggle="buttons"] > label.btn:focus-within { outline: 2px solid #286090; outline-offset: 2px; }
+.sdek-v2 .sdek-v2-section-title { margin: 24px 0 10px; padding: 8px 12px; font-size: 14px; font-weight: 700; color: #2c3e50; background: #eef3f8; border-radius: 2px; }
+.sdek-v2 .sdek-v2-section-title:first-child { margin-top: 0; }
+.sdek-v2 .sdek-v2-merged-section { margin-bottom: 20px; }
+.sdek-v2 .sdek-v2-empty-state { display: flex; align-items: flex-start; margin: 0 0 15px; padding: 12px 15px; font-size: 13px; color: #4a5568; background: #f7fafc; border: 1px dashed #b8c4d4; border-radius: 3px; }
+.sdek-v2 .sdek-v2-empty-state > i { margin: 2px 8px 0 0; color: #286090; }
+.sdek-v2 #tab-delivery > .row { margin-left: 0; margin-right: 0; }
+.sdek-v2 .sdek-v2-delivery-side .form-group { margin: 0 0 8px; }
+.sdek-v2 .sdek-v2-delivery-side ul.nav { max-height: 58vh; margin: 0; padding-right: 4px; overflow-y: auto; }
+.sdek-v2 .sdek-v2-delivery-side ul.nav > li > a { padding: 7px 10px; margin: 0 0 2px; font-size: 13px; line-height: 1.4; white-space: normal; border-radius: 3px; }
+.sdek-v2 .sdek-v2-delivery-side ul.nav > li > a .fa-circle { margin-right: 3px; font-size: 9px; }
+.sdek-v2 .sdek-v2-delivery-side input::placeholder { font-size: 12px; }
+.sdek-v2 .sdek-v2-delivery-main .form-control { max-width: 100%; }
+@media (min-width: 768px) {
+.sdek-v2 .form-horizontal .form-group > label.col-sm-3 { float: left; width: 25%; padding-top: 8px; text-align: right; }
+.sdek-v2 .form-horizontal .form-group > label.col-sm-3 + [class*="col-sm-"] { float: left; }
+}
+</style>
   <div class="page-header">
     <div class="container-fluid">
       <div class="pull-right">
         <button type="button" onclick="$('#form').attr('action', '{{ action }}'); $('#form').submit()" class="btn btn-success" id="button_save"><i class="fa fa-save"></i> {{ button_save }}</button>
-        <a data-toggle="tooltip" title="{{ button_shipping }}" class="btn btn-default active" disabled><i class="fa fa-cog"></i></a>
         <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default"><i class="fa fa-reply"></i></a>
       </div>
       <h1>{{ heading_title }}</h1>
@@ -22,86 +41,65 @@
       <button type="button" class="close" data-dismiss="alert">&times;</button>
     </div>
     {% endif %}
-    <div class="panel panel-primary">
+    <div class="panel panel-primary sdek-v2">
       <div class="panel-body">
         <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form" class="form-horizontal">
-          <ul class="nav nav-tabs">
-            <li class="active"><a href="#tab-api" data-toggle="tab"><i class="fa fa-terminal"></i> {{ tab_api }}</a></li>
-            <li><a href="#tab-general" data-toggle="tab"><i class="fa fa-cog"></i> {{ tab_general }}</a></li>
-            <li><a href="#tab-delivery" data-toggle="tab"><i class="fa fa-truck"></i> {{ tab_delivery }}</a></li>
-            <li><a href="#tab-price" data-toggle="tab"><i class="fa fa-money"></i> {{ tab_price }}</a></li>
-            <li><a href="#tab-cost" data-toggle="tab"><i class="fa fa-rub"></i> {{ tab_cost }}</a></li>
-            <li><a href="#tab-map" data-toggle="tab"><i class="fa fa-map-marker"></i> {{ tab_map }}</a></li>
-            <li><a href="#tab-stop" data-toggle="tab"><i class="fa fa-lock"></i> {{ tab_stop }}</a></li>
-            <li class="sdek-adv"><a href="#tab-preset" data-toggle="tab"><i class="fa fa-toggle-on"></i> {{ tab_preset }}</a></li>
-            <li class="sdek-adv"><a href="#tab-tracking" data-toggle="tab"><i class="fa fa-retweet"></i> {{ tab_tracking }}</a></li>
-            <li class="sdek-adv"><a href="#tab-cron" data-toggle="tab"><i class="fa fa-magic"></i> {{ tab_cron }}</a></li>
-            <li><a href="#tab-geo" data-toggle="tab"><i class="fa fa-globe"></i> {{ tab_geo }}</a></li>
-            <li class="sdek-adv"><a href="#tab-data" data-toggle="tab"><i class="fa fa-database"></i> {{ tab_data }}</a></li>
-            <li class="sdek-adv"><a href="#tab-cap" data-toggle="tab"><i class="fa fa-arrows-alt"></i> {{ tab_cap }}</a></li>
-            <li class="sdek-adv"><a href="#tab-admin" data-toggle="tab"><i class="fa fa-exclamation-triangle"></i> {{ tab_admin }}</a></li>
-            <li class="sdek-adv"><a href="#tab-log" data-toggle="tab"><i class="fa fa-bars"></i> {{ tab_log }}</a></li>
-            <li class="sdek-adv"><a href="#tab-support" data-toggle="tab"><i class="fa fa-support"></i> {{ tab_support }}</a></li>
+          <ul class="nav nav-tabs" role="tablist">
+            <li class="active"><a href="#tab-api" data-toggle="tab">{{ tab_main }}</a></li>
+            <li><a href="#tab-map" data-toggle="tab">{{ tab_map }}</a></li>
+            <li><a href="#tab-general" data-toggle="tab">{{ tab_general }}</a></li>
+            <li><a href="#tab-delivery" data-toggle="tab">{{ tab_delivery }}</a></li>
+            <li><a href="#tab-rules" data-toggle="tab">{{ tab_rules }}</a></li>
+            <li><a href="#tab-preset" data-toggle="tab">{{ tab_preset }}</a></li>
+            <li><a href="#tab-tracking" data-toggle="tab">{{ tab_tracking }}</a></li>
+            <li><a href="#tab-admin" data-toggle="tab">{{ tab_admin }}</a></li>
+            <li><a href="#tab-support" data-toggle="tab">{{ tab_support }}</a></li>
           </ul>
           <div class="tab-content">
-              <div class="tab-pane" id="tab-log">
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_logging }}</label>
-                  <div class="col-md-8">
-                    <div class="btn-group" data-toggle="buttons">
-                      {% if shipping_sdek_v2_logging %}
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_logging" value="0" autocomplete="off">{{ text_disabled }}</label>
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_logging" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
-                      {% else %}
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_logging" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_logging" value="1" autocomplete="off">{{ text_enabled }}</label>
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_log_extend }}</label>
-                  <div class="col-md-8">
-                    <div class="btn-group" data-toggle="buttons">
-                      {% if shipping_sdek_v2_log_extend %}
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_log_extend" value="0" autocomplete="off">{{ text_disabled }}</label>
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_log_extend" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
-                      {% else %}
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_log_extend" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_log_extend" value="1" autocomplete="off">{{ text_enabled }}</label>
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
-                <div class="form-group" id="log-container">
-                  <div class="col-sm-12">
-                    <div class="btn-group btn-group-justified" role="group">
-                      <a onclick="logLoad();" class="btn btn-success" id="log-load"><i class="fa fa-refresh"></i> {{ button_load }}</a>
-                      <a onclick="logDownload();" class="btn btn-primary" id="log-download"><i class="fa fa-download"></i> {{ button_download }}</a>
-                      <a onclick="logClear();" class="btn btn-danger" id="log-clear"><i class="fa fa-eraser"></i> {{ button_clear }}</a>
-                    </div>
-                  </div>
-                  <div class="col-sm-12">
-                    <textarea wrap="off" readonly class="form-control" id="log">{{ text_log }}</textarea>
-                  </div>
-                </div>
-              </div>
               <div class="tab-pane active" id="tab-api">
+                <div class="sdek-v2-section-title">{{ text_group_module }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_api_login }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_title }}</label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_title" value="{{ shipping_sdek_v2_title }}" class="form-control" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_sort_order }}</label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_sort_order" value="{{ shipping_sdek_v2_sort_order }}" class="form-control" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_status }}</label>
+                  <div class="col-sm-9">
+                    <div class="btn-group" data-toggle="buttons">
+                      {% if shipping_sdek_v2_status %}
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_status" value="0" autocomplete="off">{{ text_disabled }}</label>
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_status" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
+                      {% else %}
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_status" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_status" value="1" autocomplete="off">{{ text_enabled }}</label>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+                <div class="sdek-v2-section-title">{{ tab_api }}</div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_api_login }}</label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_api_login" value="{{ shipping_sdek_v2_api_login }}" class="form-control" />
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_api_key }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_api_key }}</label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_api_key" value="{{ shipping_sdek_v2_api_key }}" class="form-control" />
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_timezone }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_timezone }}</label>
+                  <div class="col-sm-9">
                     <select name="shipping_sdek_v2_timezone" class="form-control">
                       {% for timezone in timezones %}
                       <option value="{{ timezone }}" {% if timezone == shipping_sdek_v2_timezone %}selected="selected"{% endif %}>{{ timezone }}</option>
@@ -110,8 +108,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_currency }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_currency }}</label>
+                  <div class="col-sm-9">
                     <select name="shipping_sdek_v2_currency" class="form-control">
                       {% for currency in currencies %}
                       <option value="{{ currency.code }}" {% if currency.code == shipping_sdek_v2_currency %}selected="selected"{% endif %}>{{ currency.title }}</option>
@@ -120,8 +118,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_service }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_service }}</label>
+                  <div class="col-sm-9">
                     <div class="well well-sm pre-scrollable">
                       {% for service in services %}
                       <div class="checkbox">
@@ -135,8 +133,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_cache }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_cache }}</label>
+                  <div class="col-sm-9">
                     <div class="btn-group" data-toggle="buttons">
                       {% if shipping_sdek_v2_cache %}
                       <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cache" value="0" autocomplete="off">{{ text_disabled }}</label>
@@ -149,26 +147,47 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_timeout }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_timeout }}</label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_timeout" value="{{ shipping_sdek_v2_timeout }}" class="form-control" />
                   </div>
                 </div>
-              </div>
-              <div class="tab-pane" id="tab-data">
+                <div class="sdek-v2-section-title">{{ tab_geo }}</div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_pickup_city }}</label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_pickup_city_name" value="{{ shipping_sdek_v2_pickup_city_name }}" class="form-control sdek_v2_pickup_city_name" />
+                    <input type="hidden" name="shipping_sdek_v2_pickup_city" value="{{ shipping_sdek_v2_pickup_city }}" class="sdek_v2_pickup_city" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_consider }}</label>
+                  <div class="col-sm-9">
+                    <div class="btn-group" data-toggle="buttons">
+                      {% if shipping_sdek_v2_consider %}
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_consider" value="0" autocomplete="off">{{ text_disabled }}</label>
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_consider" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
+                      {% else %}
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_consider" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_consider" value="1" autocomplete="off">{{ text_enabled }}</label>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+                <div class="sdek-v2-section-title">{{ tab_data }}</div>
                 <div class="form-group">
                   <div class="col-sm-12">
                     <div class="alert alert-info">{{ text_cache_help }}</div>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_points_ttl }}">{{ entry_points_ttl }}</span></label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_points_ttl }}">{{ entry_points_ttl }}</span></label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_points_ttl" value="{{ shipping_sdek_v2_points_ttl }}" class="form-control" />
                   </div>
                 </div>
                 <div class="form-group">
-                  <div class="col-md-8">
+                  <div class="col-sm-9 col-sm-offset-3">
                     <ul class="list-group">
                       <li class="list-group-item">{{ text_cache_cached }} <span class="label label-default">{{ cache_stats.cached_cities }}</span></li>
                       <li class="list-group-item">{{ text_cache_cities }} <span class="label label-default">{{ cache_stats.cities }}</span></li>
@@ -181,59 +200,78 @@
                   </div>
                 </div>
               </div>
-              <div class="tab-pane" id="tab-geo">
+              <div class="tab-pane" id="tab-map">
+                <div class="alert alert-info">{{ text_map_howto }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_pickup_city }}</label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_pickup_city_name" value="{{ shipping_sdek_v2_pickup_city_name }}" class="form-control sdek_v2_pickup_city_name" />
-                    <input type="hidden" name="shipping_sdek_v2_pickup_city" value="{{ shipping_sdek_v2_pickup_city }}" class="sdek_v2_pickup_city" />
+                  <label class="col-sm-3 control-label">{{ entry_map_key }}</label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_map_key" value="{{ shipping_sdek_v2_map_key }}" class="form-control" />
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_simple }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_status }}</label>
+                  <div class="col-sm-9">
                     <div class="btn-group" data-toggle="buttons">
-                      {% if shipping_sdek_v2_simple %}
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_simple" value="0" autocomplete="off">{{ text_disabled }}</label>
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_simple" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
+                      {% if shipping_sdek_v2_map_status %}
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_map_status" value="0" autocomplete="off">{{ text_disabled }}</label>
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_map_status" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
                       {% else %}
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_simple" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_simple" value="1" autocomplete="off">{{ text_enabled }}</label>
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_map_status" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_map_status" value="1" autocomplete="off">{{ text_enabled }}</label>
                       {% endif %}
                     </div>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_consider }}</label>
-                  <div class="col-md-8">
-                    <div class="btn-group" data-toggle="buttons">
-                      {% if shipping_sdek_v2_consider %}
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_consider" value="0" autocomplete="off">{{ text_disabled }}</label>
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_consider" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
-                      {% else %}
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_consider" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_consider" value="1" autocomplete="off">{{ text_enabled }}</label>
-                      {% endif %}
-                    </div>
+                  <label class="col-sm-3 control-label">{{ entry_map_button }}</label>
+                  <div class="col-sm-9">
+                    {% for language in languages %}
+                      <div class="input-group pull-left">
+                        <span class="input-group-addon">
+                          <img src="language/{{ language.code }}/{{ language.code }}.png" title="{{ language.name }}" />
+                        </span>
+                        <input type="text" name="shipping_sdek_v2_map_button[{{ language.language_id }}]" value="{% if shipping_sdek_v2_map_button[language.language_id] %}{{ shipping_sdek_v2_map_button[language.language_id] }}{% endif %}" class="form-control" />
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_map_class }}</label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_map_class" value="{{ shipping_sdek_v2_map_class }}" class="form-control" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_map_style }}</label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_map_style" value="{{ shipping_sdek_v2_map_style }}" class="form-control" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_map_select }}</label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_map_select" value="{{ shipping_sdek_v2_map_select }}" class="form-control" />
                   </div>
                 </div>
               </div>
               <div class="tab-pane" id="tab-general">
+                <div class="sdek-v2-section-title">{{ text_group_terms }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_add_days }}">{{ entry_add_days }}</span></label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_add_days }}">{{ entry_add_days }}</span></label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_add_days" value="{{ shipping_sdek_v2_add_days|e }}" class="form-control" />
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_send_days }}">{{ entry_send_days }}</span></label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_send_days }}">{{ entry_send_days }}</span></label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_send_days" value="{{ shipping_sdek_v2_send_days|e }}" class="form-control" />
                   </div>
                 </div>
+                <div class="sdek-v2-section-title">{{ text_group_store }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_stores }}">{{ entry_stores }}</span></label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_stores }}">{{ entry_stores }}</span></label>
+                  <div class="col-sm-9">
                     <div class="well well-sm">
                       {% for store in stores %}
                       <div class="checkbox">
@@ -243,35 +281,10 @@
                     </div>
                   </div>
                 </div>
+                <div class="sdek-v2-section-title">{{ text_group_calc }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_title }}</label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_title" value="{{ shipping_sdek_v2_title }}" class="form-control" />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_sort_order }}</label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_sort_order" value="{{ shipping_sdek_v2_sort_order }}" class="form-control" />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_advanced }}">{{ entry_advanced }}</span></label>
-                  <div class="col-md-8">
-                    <div class="btn-group" data-toggle="buttons">
-                      {% if shipping_sdek_v2_advanced %}
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_advanced" value="0" autocomplete="off">{{ text_disabled }}</label>
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_advanced" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
-                      {% else %}
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_advanced" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_advanced" value="1" autocomplete="off">{{ text_enabled }}</label>
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_round }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_round }}</label>
+                  <div class="col-sm-9">
                     <div class="btn-group" data-toggle="buttons">
                       {% if shipping_sdek_v2_round %}
                       <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_round" value="0" autocomplete="off">{{ text_disabled }}</label>
@@ -284,8 +297,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_cheep }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_cheep }}</label>
+                  <div class="col-sm-9">
                     <div class="btn-group" data-toggle="buttons">
                       {% if shipping_sdek_v2_cheep %}
                       <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cheep" value="0" autocomplete="off">{{ text_disabled }}</label>
@@ -298,8 +311,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_daymodifier }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_daymodifier }}</label>
+                  <div class="col-sm-9">
                     <div class="btn-group" data-toggle="buttons">
                       {% if shipping_sdek_v2_daymodifier %}
                       <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_daymodifier" value="0" autocomplete="off">{{ text_disabled }}</label>
@@ -311,9 +324,10 @@
                     </div>
                   </div>
                 </div>
+                <div class="sdek-v2-section-title">{{ text_group_units }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_weight_class }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_weight_class }}</label>
+                  <div class="col-sm-9">
                     <select name="shipping_sdek_v2_weight_class_id" class="form-control">
                       {% for weight_class in weight_classes %}
                       <option value="{{ weight_class.weight_class_id }}" {% if weight_class.weight_class_id == shipping_sdek_v2_weight_class_id %}selected="selected"{% endif %}>{{ weight_class.title }}</option>
@@ -322,8 +336,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_length_class }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_length_class }}</label>
+                  <div class="col-sm-9">
                     <select name="shipping_sdek_v2_length_class_id" class="form-control">
                       {% for length_class in length_classes %}
                       <option value="{{ length_class.length_class_id }}" {% if length_class.length_class_id == shipping_sdek_v2_length_class_id %}selected="selected"{% endif %}>{{ length_class.title }}</option>
@@ -331,9 +345,10 @@
                     </select>
                   </div>
                 </div>
+                <div class="sdek-v2-section-title">{{ text_group_dimensions }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_default_type }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_default_type }}</label>
+                  <div class="col-sm-9">
                     <div class="btn-group" data-toggle="buttons">
                       {% if shipping_sdek_v2_default_type %}
                       <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_default_type" value="0" autocomplete="off">{{ text_product_one }}</label>
@@ -346,8 +361,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_default_weight }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_default_weight }}</label>
+                  <div class="col-sm-9">
                     <div class="row">
                       <div class="col-md-4">
                         <div class="btn-group" data-toggle="buttons">
@@ -370,8 +385,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_default_dimension }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_default_dimension }}</label>
+                  <div class="col-sm-9">
                     <div class="row">
                       <div class="col-sm-12">
                         <div class="btn-group" data-toggle="buttons">
@@ -412,9 +427,10 @@
                     </div>
                   </div>
                 </div>
+                <div class="sdek-v2-section-title">{{ text_group_box }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_box_weight }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_box_weight }}</label>
+                  <div class="col-sm-9">
                     <div class="row">
                       <div class="col-md-8">
                         <input type="text" name="shipping_sdek_v2_box_weight" value="{{ shipping_sdek_v2_box_weight }}" class="form-control" />
@@ -434,8 +450,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_box_dimension }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_box_dimension }}</label>
+                  <div class="col-sm-9">
                     <div class="row">
                       <div class="col-md-4">
                         <div class="input-group">
@@ -461,9 +477,10 @@
                     </div>
                   </div>
                 </div>
+                <div class="sdek-v2-section-title">{{ text_group_tax }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_calc_type }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_calc_type }}</label>
+                  <div class="col-sm-9">
                     <div class="btn-group" data-toggle="buttons">
                       <label class="btn btn-default {% if shipping_sdek_v2_calc_type == 0 %}active{% endif %}"><input type="radio" name="shipping_sdek_v2_calc_type" value="0" autocomplete="off" {% if shipping_sdek_v2_calc_type == 0 %}checked="checked"{% endif %}>{{ text_width }}</label>
                       <label class="btn btn-default {% if shipping_sdek_v2_calc_type == 1 %}active{% endif %}"><input type="radio" name="shipping_sdek_v2_calc_type" value="1" autocomplete="off" {% if shipping_sdek_v2_calc_type == 1 %}checked="checked"{% endif %}>{{ text_length }}</label>
@@ -472,8 +489,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_tax_class }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_tax_class }}</label>
+                  <div class="col-sm-9">
                     <select name="shipping_sdek_v2_tax_class_id" class="form-control">
                       <option value="0">{{ text_none }}</option>
                       {% for tax_class in tax_classes %}
@@ -482,24 +499,11 @@
                     </select>
                   </div>
                 </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_status }}</label>
-                  <div class="col-md-8">
-                    <div class="btn-group" data-toggle="buttons">
-                      {% if shipping_sdek_v2_status %}
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_status" value="0" autocomplete="off">{{ text_disabled }}</label>
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_status" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
-                      {% else %}
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_status" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_status" value="1" autocomplete="off">{{ text_enabled }}</label>
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
               </div>
               <div class="tab-pane" id="tab-delivery">
+                <div class="sdek-v2-section-title">{{ tab_delivery }}</div>
                 <div class="row">
-                  <div class="col-md-3">
+                  <div class="col-md-4 sdek-v2-delivery-side">
                     <div class="form-group">
                       <select id="delivery-filter" class="form-control">
                         <option value="all" selected="selected">{{ text_filter_all }}</option>
@@ -522,13 +526,13 @@
                       {% endfor %}
                     </ul>
                   </div>
-                  <div class="col-md-9">
+                  <div class="col-md-8 sdek-v2-delivery-main">
                     <div class="tab-content">
                       {% for variant in variants %}
                       <div class="tab-pane active" id="tab-delivery-{{ variant.code }}">
                         <div class="form-group">
-                          <label class="col-sm-12">{{ entry_code }}</label>
-                          <div class="col-md-8">
+                          <label class="col-sm-3 control-label">{{ entry_code }}</label>
+                          <div class="col-sm-9">
                             <div class="input-group">
                               <input type="text" value="sdek_v2.sdek_v2_{{ variant.code }}" class="form-control" readonly />
                               <span class="input-group-btn">
@@ -538,20 +542,20 @@
                           </div>
                         </div>
                         <div class="form-group">
-                          <label class="col-sm-12">{{ entry_title }}</label>
-                          <div class="col-md-8">
+                          <label class="col-sm-3 control-label">{{ entry_title }}</label>
+                          <div class="col-sm-9">
                             <input type="text" name="shipping_sdek_v2_quote_title_{{ variant.code }}" value="{{ attribute(_context, 'shipping_sdek_v2_quote_title_' ~ variant.code) }}" class="form-control" />
                           </div>
                         </div>
                         <div class="form-group">
-                          <label class="col-sm-12">{{ entry_description }}</label>
-                          <div class="col-md-8">
+                          <label class="col-sm-3 control-label">{{ entry_description }}</label>
+                          <div class="col-sm-9">
                             <textarea name="shipping_sdek_v2_quote_description_{{ variant.code }}" rows="3" class="form-control">{{ attribute(_context, 'shipping_sdek_v2_quote_description_' ~ variant.code) }}</textarea>
                           </div>
                         </div>
                         <div class="form-group">
-                          <label class="col-sm-12">{{ entry_add_day }}</label>
-                          <div class="col-md-8">
+                          <label class="col-sm-3 control-label">{{ entry_add_day }}</label>
+                          <div class="col-sm-9">
                             <div class="input-group">
                               <input type="text" name="shipping_sdek_v2_add_day_{{ variant.code }}" value="{{ attribute(_context, 'shipping_sdek_v2_add_day_' ~ variant.code) }}" class="form-control" />
                               <div class="input-group-addon">{{ text_dni }}</div>
@@ -559,14 +563,14 @@
                           </div>
                         </div>
                         <div class="form-group">
-                          <label class="col-sm-12">{{ entry_sort_order }}</label>
-                          <div class="col-md-8">
+                          <label class="col-sm-3 control-label">{{ entry_sort_order }}</label>
+                          <div class="col-sm-9">
                             <input type="text" name="shipping_sdek_v2_sort_order_{{ variant.code }}" value="{{ attribute(_context, 'shipping_sdek_v2_sort_order_' ~ variant.code) }}" class="form-control" />
                           </div>
                         </div>
                         <div class="form-group">
-                          <label class="col-sm-12">{{ entry_status }}</label>
-                          <div class="col-md-8">
+                          <label class="col-sm-3 control-label">{{ entry_status }}</label>
+                          <div class="col-sm-9">
                             <div class="btn-group" data-toggle="buttons">
                               {% if attribute(_context, 'shipping_sdek_v2_status_' ~ variant.code) %}
                               <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_status_{{ variant.code }}" value="0" autocomplete="off">{{ text_disabled }}</label>
@@ -583,9 +587,99 @@
                     </div>
                   </div>
                 </div>
+                <div class="sdek-v2-section-title">{{ tab_price }}</div>
+                <div class="form-group">
+                  <div class="col-sm-12">
+                    <div class="alert alert-info">{{ text_price_help }}</div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_price_pvz }}">{{ entry_price_pvz }}</span></label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_price_pvz" value="{{ shipping_sdek_v2_price_pvz|e }}" class="form-control" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_price_courier }}">{{ entry_price_courier }}</span></label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_price_courier" value="{{ shipping_sdek_v2_price_courier|e }}" class="form-control" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_free }}">{{ entry_free_pvz }}</span></label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_free_pvz" value="{{ shipping_sdek_v2_free_pvz|e }}" class="form-control" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_free }}">{{ entry_free_courier }}</span></label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_free_courier" value="{{ shipping_sdek_v2_free_courier|e }}" class="form-control" />
+                  </div>
+                </div>
+                <div class="sdek-v2-section-title">{{ tab_cap }}</div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_cap_code }}</label>
+                  <div class="col-sm-9">
+                    <div class="input-group">
+                      <input type="text" value="sdek_v2.sdek_v2_empty" class="form-control" readonly />
+                      <span class="input-group-btn">
+                        <button type="button" onclick="" class="btn btn-default copy" data-toggle="tooltip" title="{{ button_copy }}"><i class="fa fa-clipboard"></i></button>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_status }}</label>
+                  <div class="col-sm-9">
+                    <div class="btn-group" data-toggle="buttons">
+                      {% if shipping_sdek_v2_cap_status %}
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cap_status" value="0" autocomplete="off">{{ text_disabled }}</label>
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_cap_status" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
+                      {% else %}
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_cap_status" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cap_status" value="1" autocomplete="off">{{ text_enabled }}</label>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_cap_error }}</label>
+                  <div class="col-sm-9">
+                    <div class="btn-group" data-toggle="buttons">
+                      {% if shipping_sdek_v2_cap_error %}
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cap_error" value="0" autocomplete="off">{{ text_disabled }}</label>
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_cap_error" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
+                      {% else %}
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_cap_error" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cap_error" value="1" autocomplete="off">{{ text_enabled }}</label>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_title }}</label>
+                  <div class="col-sm-9">
+                    <input type="text" name="shipping_sdek_v2_cap_title" value="{{ shipping_sdek_v2_cap_title }}" class="form-control" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_cap_cost }}</label>
+                  <div class="col-sm-9">
+                    <div class="input-group">
+                      <input type="text" name="shipping_sdek_v2_cap_cost" value="{{ shipping_sdek_v2_cap_cost }}" class="form-control" />
+                      <div class="input-group-addon">{{ text_rub }}</div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="tab-pane" id="tab-stop">
+              <div class="tab-pane" id="tab-rules">
+                <div class="sdek-v2-section-title">{{ tab_stop }}</div>
+                <div id="tab-stop" class="sdek-v2-merged-section">
                 <div class="alert alert-info">{{ text_stop_help }}</div>
+                {% if not shipping_sdek_v2_stops %}
+                <div class="sdek-v2-empty-state"><i class="fa fa-info-circle" aria-hidden="true"></i><span>{{ text_empty_stops }}</span></div>
+                {% endif %}
                 <ul class="nav nav-pills" id="stops">
                   {% set stop_row = 0 %}
                   {% for stop in shipping_sdek_v2_stops %}
@@ -720,39 +814,12 @@
                   {% set stop_row = stop_row + 1 %}
                   {% endfor %}
                 </div>
-              </div>
-              <div class="tab-pane" id="tab-price">
-                <div class="form-group">
-                  <div class="col-sm-12">
-                    <div class="alert alert-info">{{ text_price_help }}</div>
-                  </div>
                 </div>
-                <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_price_pvz }}">{{ entry_price_pvz }}</span></label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_price_pvz" value="{{ shipping_sdek_v2_price_pvz|e }}" class="form-control" />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_price_courier }}">{{ entry_price_courier }}</span></label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_price_courier" value="{{ shipping_sdek_v2_price_courier|e }}" class="form-control" />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_free }}">{{ entry_free_pvz }}</span></label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_free_pvz" value="{{ shipping_sdek_v2_free_pvz|e }}" class="form-control" />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_free }}">{{ entry_free_courier }}</span></label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_free_courier" value="{{ shipping_sdek_v2_free_courier|e }}" class="form-control" />
-                  </div>
-                </div>
-              </div>
-              <div class="tab-pane" id="tab-cost">
+                <div class="sdek-v2-section-title">{{ tab_cost }}</div>
+                <div id="tab-cost" class="sdek-v2-merged-section">
+                {% if not shipping_sdek_v2_costs %}
+                <div class="alert alert-info">{{ text_costs_help }}</div>
+                {% endif %}
                 <ul class="nav nav-pills" id="costs">
                   {% set cost_row = 0 %}
                   {% for cost in shipping_sdek_v2_costs %}
@@ -907,171 +974,63 @@
                   {% set cost_row = cost_row + 1 %}
                   {% endfor %}
                 </div>
-              </div>
-              <div class="tab-pane" id="tab-map">
-                <div class="alert alert-info">{{ text_map_howto }}</div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_map_key }}</label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_map_key" value="{{ shipping_sdek_v2_map_key }}" class="form-control" />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_status }}</label>
-                  <div class="col-md-8">
-                    <div class="btn-group" data-toggle="buttons">
-                      {% if shipping_sdek_v2_map_status %}
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_map_status" value="0" autocomplete="off">{{ text_disabled }}</label>
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_map_status" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
-                      {% else %}
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_map_status" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_map_status" value="1" autocomplete="off">{{ text_enabled }}</label>
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_map_button }}</label>
-                  <div class="col-md-8">
-                    {% for language in languages %}
-                      <div class="input-group pull-left">
-                        <span class="input-group-addon">
-                          <img src="language/{{ language.code }}/{{ language.code }}.png" title="{{ language.name }}" />
-                        </span>
-                        <input type="text" name="shipping_sdek_v2_map_button[{{ language.language_id }}]" value="{% if shipping_sdek_v2_map_button[language.language_id] %}{{ shipping_sdek_v2_map_button[language.language_id] }}{% endif %}" class="form-control" />
-                      </div>
-                    {% endfor %}
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_map_class }}</label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_map_class" value="{{ shipping_sdek_v2_map_class }}" class="form-control" />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_map_style }}</label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_map_style" value="{{ shipping_sdek_v2_map_style }}" class="form-control" />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_map_select }}</label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_map_select" value="{{ shipping_sdek_v2_map_select }}" class="form-control" />
-                  </div>
-                </div>
-              </div>
-              <div class="tab-pane" id="tab-cap">
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_cap_code }}</label>
-                  <div class="col-md-8">
-                    <div class="input-group">
-                      <input type="text" value="sdek_v2.sdek_v2_empty" class="form-control" readonly />
-                      <span class="input-group-btn">
-                        <button type="button" onclick="" class="btn btn-default copy" data-toggle="tooltip" title="{{ button_copy }}"><i class="fa fa-clipboard"></i></button>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_status }}</label>
-                  <div class="col-md-8">
-                    <div class="btn-group" data-toggle="buttons">
-                      {% if shipping_sdek_v2_cap_status %}
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cap_status" value="0" autocomplete="off">{{ text_disabled }}</label>
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_cap_status" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
-                      {% else %}
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_cap_status" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cap_status" value="1" autocomplete="off">{{ text_enabled }}</label>
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_cap_error }}</label>
-                  <div class="col-md-8">
-                    <div class="btn-group" data-toggle="buttons">
-                      {% if shipping_sdek_v2_cap_error %}
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cap_error" value="0" autocomplete="off">{{ text_disabled }}</label>
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_cap_error" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
-                      {% else %}
-                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_cap_error" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
-                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_cap_error" value="1" autocomplete="off">{{ text_enabled }}</label>
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_title }}</label>
-                  <div class="col-md-8">
-                    <input type="text" name="shipping_sdek_v2_cap_title" value="{{ shipping_sdek_v2_cap_title }}" class="form-control" />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label class="col-sm-12">{{ entry_cap_cost }}</label>
-                  <div class="col-md-8">
-                    <div class="input-group">
-                      <input type="text" name="shipping_sdek_v2_cap_cost" value="{{ shipping_sdek_v2_cap_cost }}" class="form-control" />
-                      <div class="input-group-addon">{{ text_rub }}</div>
-                    </div>
-                  </div>
                 </div>
               </div>
               <div class="tab-pane" id="tab-preset">
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_order_type }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_order_type }}</label>
+                  <div class="col-sm-9">
                     <select name="shipping_sdek_v2_order_type" class="form-control"><option value="1"{% if shipping_sdek_v2_order_type == 1 %} selected{% endif %}>{{ text_order_type_shop }}</option><option value="2"{% if shipping_sdek_v2_order_type == 2 %} selected{% endif %}>{{ text_order_type_delivery }}</option></select>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_shipment_point }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_shipment_point }}</label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_shipment_point" value="{{ shipping_sdek_v2_shipment_point }}" class="form-control" />
                     <div class="help-block">{{ help_shipment_point }}</div>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_from_address }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_from_address }}</label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_from_address" value="{{ shipping_sdek_v2_from_address }}" class="form-control" />
                     <div class="help-block">{{ help_from_address }}</div>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_sender_name }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_sender_name }}</label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_sender_name" value="{{ shipping_sdek_v2_sender_name }}" class="form-control" />
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_sender_phone }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_sender_phone }}</label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_sender_phone" value="{{ shipping_sdek_v2_sender_phone }}" class="form-control" />
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_cod_codes }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_cod_codes }}</label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_cod_codes" value="{{ shipping_sdek_v2_cod_codes }}" class="form-control" />
                     <div class="help-block">{{ help_cod_codes }}</div>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_copy_count }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_copy_count }}</label>
+                  <div class="col-sm-9">
                     <input type="text" name="shipping_sdek_v2_copy_count" value="{{ shipping_sdek_v2_copy_count }}" class="form-control" />
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_barcode_format }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_barcode_format }}</label>
+                  <div class="col-sm-9">
                     <select name="shipping_sdek_v2_barcode_format" class="form-control"><option value="A4"{% if shipping_sdek_v2_barcode_format == 'A4' %} selected{% endif %}>A4</option><option value="A5"{% if shipping_sdek_v2_barcode_format == 'A5' %} selected{% endif %}>A5</option><option value="A6"{% if shipping_sdek_v2_barcode_format == 'A6' %} selected{% endif %}>A6</option><option value="A7"{% if shipping_sdek_v2_barcode_format == 'A7' %} selected{% endif %}>A7</option></select>
                   </div>
                 </div>
               </div>
               <div class="tab-pane" id="tab-tracking">
+                <div class="sdek-v2-section-title">{{ tab_tracking }}</div>
                 <div class="alert alert-info">{{ help_tracking }}</div>
                 <div class="table-responsive">
                   <table id="trackings" class="table table-bordered table-hover">
@@ -1114,12 +1073,12 @@
                     </tfoot>
                   </table>
                 </div>
-              </div>
-              <div class="tab-pane" id="tab-cron">
+                <div class="sdek-v2-section-title">{{ tab_cron }}</div>
+                <div id="tab-cron" class="sdek-v2-merged-section">
                 <div class="alert alert-info">{{ help_cron }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_update_statuses }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_update_statuses }}</label>
+                  <div class="col-sm-9">
                     <div class="well well-sm pre-scrollable">
                       {% for order_status in order_statuses %}
                       <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_update_statuses[]" value="{{ order_status.order_status_id }}"{% if order_status.order_status_id in shipping_sdek_v2_update_statuses %} checked{% endif %} /> {{ order_status.name }}</label></div>
@@ -1128,12 +1087,12 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_update_day }}</label>
-                  <div class="col-md-8"><input type="text" name="shipping_sdek_v2_update_day" value="{{ shipping_sdek_v2_update_day }}" class="form-control" /></div>
+                  <label class="col-sm-3 control-label">{{ entry_update_day }}</label>
+                  <div class="col-sm-9"><input type="text" name="shipping_sdek_v2_update_day" value="{{ shipping_sdek_v2_update_day }}" class="form-control" /></div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_cron_key }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_cron_key }}</label>
+                  <div class="col-sm-9">
                     <div class="input-group">
                       <input type="text" name="shipping_sdek_v2_cron_key" value="{{ shipping_sdek_v2_cron_key }}" class="form-control" />
                       <span class="input-group-btn"><button type="button" id="cron-key" onclick="getCronKey();" class="btn btn-default"><i class="fa fa-refresh"></i></button></span>
@@ -1141,27 +1100,28 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_update_url }}</label>
-                  <div class="col-md-8"><input type="text" name="update_url" value="{{ update_url }}" class="form-control" readonly /></div>
+                  <label class="col-sm-3 control-label">{{ entry_update_url }}</label>
+                  <div class="col-sm-9"><input type="text" name="update_url" value="{{ update_url }}" class="form-control" readonly /></div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_points_url }}</label>
-                  <div class="col-md-8"><input type="text" name="points_url" value="{{ points_url }}" class="form-control" readonly /></div>
+                  <label class="col-sm-3 control-label">{{ entry_points_url }}</label>
+                  <div class="col-sm-9"><input type="text" name="points_url" value="{{ points_url }}" class="form-control" readonly /></div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_webhook_url }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_webhook_url }}</label>
+                  <div class="col-sm-9">
                     <div class="input-group">
                       <input type="text" name="webhook_url" value="{{ webhook_url }}" class="form-control" readonly />
                       <span class="input-group-btn"><button type="button" onclick="subscribeWebhook();" class="btn btn-default"><i class="fa fa-plug"></i> {{ button_webhook }}</button></span>
                     </div>
                   </div>
                 </div>
+                </div>
               </div>
               <div class="tab-pane" id="tab-admin">
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_admin_menu }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_admin_menu }}</label>
+                  <div class="col-sm-9">
                     <div class="btn-group" data-toggle="buttons">
                       {% if shipping_sdek_v2_admin_menu %}
                       <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_admin_menu" value="0" autocomplete="off">{{ text_disabled }}</label>
@@ -1174,8 +1134,9 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12"><span data-toggle="tooltip" title="{{ help_admin_status }}">{{ entry_admin_status }}</span></label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_admin_status }}">{{ entry_admin_status }}</span></label>
+                  <div class="col-sm-9">
+                    <input type="hidden" name="shipping_sdek_v2_admin_status[]" value="" />
                     <div class="well well-sm pre-scrollable">
                       <p><strong>{{ text_filter_courier }}</strong> <a href="#" class="small admin-status-all" data-group="courier">{{ text_select_all }}</a> / <a href="#" class="small admin-status-none" data-group="courier">{{ text_unselect_all }}</a></p>
                       {% for variant in variants %}
@@ -1211,8 +1172,8 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ entry_list_order_status }}</label>
-                  <div class="col-md-8">
+                  <label class="col-sm-3 control-label">{{ entry_list_order_status }}</label>
+                  <div class="col-sm-9">
                     <div class="well well-sm pre-scrollable">
                       {% for order_statuse in order_statuses %}
                       <div class="checkbox">
@@ -1224,21 +1185,63 @@
                 </div>
               </div>
               <div class="tab-pane" id="tab-support">
+                <div class="sdek-v2-section-title">{{ tab_support }}</div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ text_delivery }}</label>
-                  <div class="col-md-8"><a href="{{ api_service }}" target="_blank" class="btn">{{ api_service }}</a></div>
+                  <label class="col-sm-3 control-label">{{ text_delivery }}</label>
+                  <div class="col-sm-9"><a href="{{ api_service }}" target="_blank" class="btn">{{ api_service }}</a></div>
                 </div>
                 <div class="form-group">
-                  <label class="col-sm-12">{{ text_api_docs }}</label>
-                  <div class="col-md-8"><a href="{{ api_docs }}" target="_blank" class="btn">{{ api_docs }}</a></div>
+                  <label class="col-sm-3 control-label">{{ text_api_docs }}</label>
+                  <div class="col-sm-9"><a href="{{ api_docs }}" target="_blank" class="btn">{{ api_docs }}</a></div>
+                </div>
+                <div class="sdek-v2-section-title">{{ tab_log }}</div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_logging }}</label>
+                  <div class="col-sm-9">
+                    <div class="btn-group" data-toggle="buttons">
+                      {% if shipping_sdek_v2_logging %}
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_logging" value="0" autocomplete="off">{{ text_disabled }}</label>
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_logging" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
+                      {% else %}
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_logging" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_logging" value="1" autocomplete="off">{{ text_enabled }}</label>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label">{{ entry_log_extend }}</label>
+                  <div class="col-sm-9">
+                    <div class="btn-group" data-toggle="buttons">
+                      {% if shipping_sdek_v2_log_extend %}
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_log_extend" value="0" autocomplete="off">{{ text_disabled }}</label>
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_log_extend" value="1" autocomplete="off" checked="checked">{{ text_enabled }}</label>
+                      {% else %}
+                      <label class="btn btn-default active"><input type="radio" name="shipping_sdek_v2_log_extend" value="0" autocomplete="off" checked="checked">{{ text_disabled }}</label>
+                      <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_log_extend" value="1" autocomplete="off">{{ text_enabled }}</label>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group" id="log-container">
+                  <div class="col-sm-12">
+                    <div class="btn-group btn-group-justified" role="group">
+                      <a onclick="logLoad();" class="btn btn-success" id="log-load"><i class="fa fa-refresh"></i> {{ button_load }}</a>
+                      <a onclick="logDownload();" class="btn btn-primary" id="log-download"><i class="fa fa-download"></i> {{ button_download }}</a>
+                      <a onclick="logClear();" class="btn btn-danger" id="log-clear"><i class="fa fa-eraser"></i> {{ button_clear }}</a>
+                    </div>
+                  </div>
+                  <div class="col-sm-12">
+                    <textarea wrap="off" readonly class="form-control" id="log">{{ text_log }}</textarea>
+                  </div>
                 </div>
               </div>
           </div>
         </form>
       </div>
-      <div class="panel-footer">
-        <span class="label label-default">sdek_v2</span>
-        <span class="label label-default">{{ version }}</span>
+      <div class="panel-footer clearfix">
+        <span class="text-muted small"><i class="fa fa-cube"></i> {{ heading_title }}</span>
+        <span class="text-muted small pull-right">v{{ version }}</span>
       </div>
     </div>
   </div>
@@ -1257,14 +1260,16 @@ function deliveryFilter() {
     var enabled = $('input[name="shipping_sdek_v2_status_' + code + '"]:checked').val() == '1';
     var visible = enabled || item.data('listed') == 1;
 
-    if (visible && query !== '') {
-      visible = String(item.data('name')).indexOf(query) !== -1 || code.indexOf(query) !== -1;
-    } else if (visible && mode == 'enabled') {
+    if (visible && mode == 'enabled') {
       visible = enabled;
     } else if (visible && mode.indexOf('to-') === 0) {
       visible = item.data('to') == mode.substr(3);
     } else if (visible && mode.indexOf('from-') === 0) {
       visible = item.data('from') == mode.substr(5);
+    }
+
+    if (visible && query !== '') {
+      visible = String(item.data('name')).indexOf(query) !== -1 || code.indexOf(query) !== -1;
     }
 
     item.toggleClass('hidden', !visible);
@@ -1386,22 +1391,8 @@ function logClear() {
   });
 }
 
-function applyAdvanced() {
-  var on = $('input[name="shipping_sdek_v2_advanced"]:checked').val() == '1';
-
-  $('.sdek-adv').toggle(on);
-
-  if (!on && $('.sdek-adv.active').length) {
-    $('a[href="#tab-api"]').tab('show');
-  }
-}
-
-$(document).on('change', 'input[name="shipping_sdek_v2_advanced"]', applyAdvanced);
-
-applyAdvanced();
-
-
 $('input.sdek_v2_pickup_city_name').on('input', function() {
+  $('input.sdek_v2_pickup_city').val('');
   $(this).trigger($.Event('keydown', {keyCode: 65}));
 });
 

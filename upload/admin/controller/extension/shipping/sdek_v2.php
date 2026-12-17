@@ -26,7 +26,32 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		if ($this->request->server['REQUEST_METHOD'] == 'POST' && $this->sdek->validate()) {
 			$this->load->model('setting/setting');
 
-			$this->model_setting_setting->editSetting($this->sdek->getPrefix(), $this->request->post);
+			$prefix = $this->sdek->getPrefix();
+			$post = $this->request->post;
+
+			foreach (['services', 'stores', 'update_statuses', 'list_order_status', 'admin_status'] as $name) {
+				$key = $prefix . '_' . $name;
+
+				if (isset($post[$key]) && is_array($post[$key])) {
+					$post[$key] = array_values(array_filter(array_map('strval', $post[$key]), function ($value) {
+						return $value !== '';
+					}));
+				} else {
+					$post[$key] = [];
+				}
+			}
+
+			$trackings_key = $prefix . '_trackings';
+
+			if (isset($post[$trackings_key]) && is_array($post[$trackings_key])) {
+				$post[$trackings_key] = array_values(array_filter($post[$trackings_key], function ($row) {
+					return is_array($row) && isset($row['shipping_status']) && (string)$row['shipping_status'] !== '';
+				}));
+			} else {
+				$post[$trackings_key] = [];
+			}
+
+			$this->model_setting_setting->editSetting($prefix, $post);
 
 			$this->session->data['success'] = $this->language->get('text_success');
 
@@ -279,7 +304,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			'map_select'                            => 'form-control',
 			'cap_status'                            => '',
 			'cap_error'                             => '',
-			'cap_title'                             => '{{logo}} Укажите город для расчета доставки',
+			'cap_title'                             => '{{logo}} Выберите город, чтобы увидеть стоимость доставки',
 			'cap_cost'                              => 0,
 			'default_order_number'                  => '{{order_id}}',
 			'default_order_comment'                 => '',
@@ -312,7 +337,6 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			'cod_codes'                   => 'cod,sdek_v2_cod',
 			'copy_count'                  => 2,
 			'barcode_format'              => 'A4',
-			'simple'                      => 0,
 		];
 
 		foreach ($variables as $variable => $default) {
@@ -368,7 +392,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		} elseif ($this->config->has($this->sdek->getPrefix(). '_map_button')) {
 			$data[$this->sdek->getPrefix() . '_map_button'] = $this->config->get($this->sdek->getPrefix() . '_map_button');
 		} else {
-			$data[$this->sdek->getPrefix() . '_map_button'][$this->config->get('config_language_id')] = 'Изменить пункт выдачи';
+			$data[$this->sdek->getPrefix() . '_map_button'][$this->config->get('config_language_id')] = 'Выбрать пункт на карте';
 		}
 
 		if (isset($this->request->post[$this->sdek->getPrefix() . '_admin_status'])) {
@@ -728,15 +752,62 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 			$payload = $this->{$this->sdek->getModel()}->buildOrder($order_id);
 
+			$recipient_name = trim((string)$row['shipping_firstname'] . ' ' . (string)$row['shipping_lastname']);
+
+			if ($recipient_name === '') {
+				$recipient_name = trim((string)$row['firstname'] . ' ' . (string)$row['lastname']);
+			}
+
+			$to_city = trim((string)$row['shipping_city']);
+
+			if ($to_city === '' && !empty($row['to_location_city'])) {
+				$to_city = trim((string)$row['to_location_city']);
+			}
+
+			$products = [];
+
+			foreach ($this->{$this->sdek->getModel()}->getOrderItems($order_id) as $item) {
+				$products[] = [
+					'order_product_id' => $item['order_product_id'],
+					'name'             => $item['name'],
+					'comment'          => $item['name'],
+					'ware_key'         => $item['ware_key'],
+					'quantity'         => $item['quantity'],
+					'weight'           => $item['weight'],
+					'price'            => $item['price'],
+					'payment'          => $item['payment'],
+					'vat_rate'         => $item['vat_rate'],
+					'vat_sum'          => $item['vat_sum'],
+					'length'           => max(1, (int)ceil($item['length'])),
+					'width'            => max(1, (int)ceil($item['width'])),
+					'height'           => max(1, (int)ceil($item['height'])),
+				];
+			}
+
 			$orders[] = [
-				'order_id'    => $order_id,
-				'customer'    => trim($row['firstname'] . ' ' . $row['lastname']),
-				'tariff_code' => $row['tariff_code'],
-				'point'       => $row['delivery_point'],
-				'weight'      => $payload ? array_sum(array_column($payload['packages'], 'weight')) : $row['weight'],
-				'products'    => $this->{$this->sdek->getModel()}->getOrderProductList($order_id),
-				'payload'     => $payload ? json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) : '',
-				'edit'        => $this->sdek->getLink('sale/order/edit', '&order_id=' . $order_id),
+				'order_id'         => $order_id,
+				'customer'         => trim($row['firstname'] . ' ' . $row['lastname']),
+				'tariff_code'      => $row['tariff_code'],
+				'point'            => $row['delivery_point'],
+				'recipient_name'   => $recipient_name,
+				'recipient_phone'  => (string)$row['telephone'],
+				'recipient_email'  => (string)$row['email'],
+				'to_city'          => $to_city,
+				'to_city_code'     => !empty($row['to_location_code']) ? (string)(int)$row['to_location_code'] : '',
+				'to_address'       => trim(trim((string)$row['shipping_address_1']) . ' ' . trim((string)$row['shipping_address_2'])),
+				'comment'          => isset($row['order_comment']) ? (string)$row['order_comment'] : '',
+				'delivery_cost'    => $payload && isset($payload['delivery_recipient_cost']['value']) ? $payload['delivery_recipient_cost']['value'] : 0,
+				'delivery_vat_rate' => '',
+				'delivery_vat_sum' => '',
+				'seller_name'      => '',
+				'seller_inn'       => '',
+				'seller_phone'     => '',
+				'seller_address'   => '',
+				'seller_ownership' => '',
+				'weight'           => $payload ? array_sum(array_column($payload['packages'], 'weight')) : $row['weight'],
+				'products'         => $products,
+				'payload'          => $payload ? json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) : '',
+				'edit'             => $this->sdek->getLink('sale/order/edit', '&order_id=' . $order_id),
 			];
 		}
 
@@ -762,6 +833,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 		$data['orders'] = $orders;
 		$data['action'] = $this->sdek->getLinkExtension('export');
+		$data['get_cities'] = $this->sdek->getLinkExtension('getCities');
 		$data['cancel'] = $this->sdek->getLinkExtension('order');
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
@@ -774,6 +846,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->load->language($this->sdek->getRoute());
 
 		$this->load->model($this->sdek->getRoute());
+		$this->load->model('sale/order');
 
 		if ($this->request->server['REQUEST_METHOD'] != 'POST' || !$this->sdek->validate() || empty($this->request->post['order']) || !is_array($this->request->post['order'])) {
 			$this->backToList('', $this->language->get('error_permission'));
@@ -790,39 +863,34 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 				continue;
 			}
 
+			$order = $this->model_sale_order->getOrder($order_id);
+
+			if (!$order || !is_array($fields)) {
+				$errors[] = sprintf($this->language->get('error_build'), $order_id);
+
+				continue;
+			}
+
 			$places = [];
 			$assign = [];
+			$services = [];
+			$overrides = [];
+			$tariff_code = 0;
+			$delivery_point = '';
 
-			if (isset($fields['places']) && is_array($fields['places'])) {
-				foreach ($fields['places'] as $number => $place) {
-					$number = (int)$number;
+			$validate_errors = $this->validateExportOrder($order_id, $order, $row, $fields, $places, $assign, $services, $tariff_code, $delivery_point, $overrides);
 
-					if ($number < 1 || $number > 50 || !is_array($place)) {
-						continue;
-					}
+			if ($validate_errors) {
+				$errors[] = sprintf($this->language->get('error_order'), $order_id, implode(' ', $validate_errors));
 
-					$places[$number] = [
-						'weight' => isset($place['weight']) ? max(0, (int)$place['weight']) : 0,
-						'length' => isset($place['length']) ? max(0, (int)$place['length']) : 0,
-						'width'  => isset($place['width']) ? max(0, (int)$place['width']) : 0,
-						'height' => isset($place['height']) ? max(0, (int)$place['height']) : 0,
-					];
-				}
+				continue;
 			}
 
-			if (isset($fields['assign']) && is_array($fields['assign'])) {
-				foreach ($fields['assign'] as $op_id => $number) {
-					$assign[(int)$op_id] = (int)$number;
-				}
-			}
+			$total_weight = $places ? array_sum(array_column($places, 'weight')) : (!empty($overrides['total_weight']) ? (int)$overrides['total_weight'] : (int)$row['weight']);
 
-			$total_weight = $places ? array_sum(array_column($places, 'weight')) : (isset($fields['weight']) ? (int)$fields['weight'] : $row['weight']);
+			$this->{$this->sdek->getModel()}->setExportFields($order_id, $tariff_code, $delivery_point, $total_weight);
 
-			$this->{$this->sdek->getModel()}->setExportFields($order_id, isset($fields['tariff_code']) ? $fields['tariff_code'] : $row['tariff_code'], isset($fields['delivery_point']) ? $fields['delivery_point'] : $row['delivery_point'], $total_weight);
-
-			$services = isset($fields['services']) && is_array($fields['services']) ? array_map('strval', $fields['services']) : [];
-
-			$payload = $this->{$this->sdek->getModel()}->buildOrder($order_id, $places, $assign, $services);
+			$payload = $this->{$this->sdek->getModel()}->buildOrder($order_id, $places, $assign, $services, $overrides);
 
 			if (!$payload) {
 				$errors[] = sprintf($this->language->get('error_build'), $order_id);
@@ -881,6 +949,375 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		}
 
 		$this->backToList($success ? sprintf($this->language->get('text_update_success'), $success) : '', implode('<br>', $errors));
+	}
+
+	protected function validateExportOrder($order_id, $order, $row, $fields, &$places, &$assign, &$services, &$tariff_code, &$delivery_point, &$overrides) {
+		$errors = [];
+
+		$tariff_code = (int)$this->postedText($fields, 'tariff_code', (string)$row['tariff_code']);
+		$delivery_point = $this->postedText($fields, 'delivery_point', (string)$row['delivery_point']);
+
+		$default_name = trim((string)$order['shipping_firstname'] . ' ' . (string)$order['shipping_lastname']);
+
+		if ($default_name === '') {
+			$default_name = trim((string)$order['firstname'] . ' ' . (string)$order['lastname']);
+		}
+
+		$default_city = trim((string)$order['shipping_city']);
+
+		if ($default_city === '' && !empty($row['to_location_city'])) {
+			$default_city = trim((string)$row['to_location_city']);
+		}
+
+		$default_address = trim(trim((string)$order['shipping_address_1']) . ' ' . trim((string)$order['shipping_address_2']));
+
+		$recipient_name = $this->postedText($fields, 'recipient_name', $default_name);
+		$recipient_phone = $this->postedText($fields, 'recipient_phone', isset($order['telephone']) ? $order['telephone'] : '');
+		$recipient_email = $this->postedText($fields, 'recipient_email', isset($order['email']) ? $order['email'] : '');
+		$to_city = $this->postedText($fields, 'to_city', $default_city);
+		$to_address = $this->postedText($fields, 'to_address', $default_address);
+		$comment = $this->postedText($fields, 'comment', isset($order['comment']) ? $order['comment'] : '');
+
+		if (is_array($fields) && array_key_exists('to_city_code', $fields) && !is_array($fields['to_city_code']) && !is_object($fields['to_city_code'])) {
+			$to_city_code = (int)$fields['to_city_code'];
+		} else {
+			$to_city_code = (int)$row['to_location_code'];
+		}
+
+		if ($recipient_name === '') {
+			$errors[] = $this->language->get('error_recipient_name');
+		} elseif (mb_strlen($recipient_name, 'UTF-8') > 255) {
+			$errors[] = $this->language->get('error_recipient_name_length');
+		}
+
+		$phone = preg_replace('/\D+/', '', $recipient_phone);
+
+		if (strlen($phone) < 5) {
+			$errors[] = $this->language->get('error_recipient_phone');
+		} elseif (mb_strlen($recipient_phone, 'UTF-8') > 255) {
+			$errors[] = $this->language->get('error_recipient_phone_length');
+		}
+
+		if ($recipient_email !== '' && !filter_var($recipient_email, FILTER_VALIDATE_EMAIL)) {
+			$errors[] = $this->language->get('error_recipient_email');
+		} elseif (mb_strlen($recipient_email, 'UTF-8') > 255) {
+			$errors[] = $this->language->get('error_recipient_email_length');
+		}
+
+		if ($to_city_code <= 0 && $to_city === '') {
+			$errors[] = $this->language->get('error_recipient_city');
+		} elseif (mb_strlen($to_city, 'UTF-8') > 255) {
+			$errors[] = $this->language->get('error_recipient_city_length');
+		}
+
+		if (mb_strlen($to_address, 'UTF-8') > 255) {
+			$errors[] = $this->language->get('error_recipient_address_length');
+		}
+
+		if (mb_strlen($delivery_point, 'UTF-8') > 255) {
+			$errors[] = $this->language->get('error_delivery_point_length');
+		}
+
+		if (mb_strlen($comment, 'UTF-8') > 255) {
+			$errors[] = $this->language->get('error_comment');
+		}
+
+		$seller_fields = [
+			'seller_name'      => $this->language->get('entry_seller_name'),
+			'seller_inn'       => $this->language->get('entry_seller_inn'),
+			'seller_phone'     => $this->language->get('entry_seller_phone'),
+			'seller_address'   => $this->language->get('entry_seller_address'),
+			'seller_ownership' => $this->language->get('entry_seller_ownership'),
+		];
+
+		foreach ($seller_fields as $seller_key => $seller_label) {
+			if (mb_strlen($this->postedText($fields, $seller_key, ''), 'UTF-8') > 255) {
+				$errors[] = sprintf($this->language->get('error_seller_length'), $seller_label);
+			}
+		}
+
+		$delivery_cost_text = $this->postedText($fields, 'delivery_cost', '0');
+		$delivery_cost = $this->nonNegativeNumber($delivery_cost_text === '' ? '0' : $delivery_cost_text);
+
+		if ($delivery_cost === null) {
+			$errors[] = $this->language->get('error_delivery_cost');
+		}
+
+		$delivery_vat_rate_text = $this->postedText($fields, 'delivery_vat_rate', '');
+
+		if ($delivery_vat_rate_text !== '' && $this->nonNegativeNumber($delivery_vat_rate_text) === null) {
+			$errors[] = $this->language->get('error_delivery_vat_rate');
+			$delivery_vat_rate_text = '';
+		}
+
+		$delivery_vat_sum_text = $this->postedText($fields, 'delivery_vat_sum', '');
+
+		if ($delivery_vat_sum_text !== '' && $this->nonNegativeNumber($delivery_vat_sum_text) === null) {
+			$errors[] = $this->language->get('error_delivery_vat_sum');
+			$delivery_vat_sum_text = '';
+		}
+
+		$pack_mode = $this->postedText($fields, 'pack_mode', 'single');
+
+		if (!in_array($pack_mode, ['single', 'separate'], true)) {
+			$pack_mode = 'single';
+		}
+
+		$base_items = $this->{$this->sdek->getModel()}->getOrderItems($order_id, $order);
+		$items_fields = isset($fields['items']) && is_array($fields['items']) ? $fields['items'] : [];
+		$item_overrides = [];
+		$total_weight = 0;
+
+		if (!$base_items) {
+			$errors[] = $this->language->get('error_items');
+		}
+
+		foreach ($base_items as $base_item) {
+			$op_id = (int)$base_item['order_product_id'];
+			$item_fields = isset($items_fields[$op_id]) && is_array($items_fields[$op_id]) ? $items_fields[$op_id] : [];
+
+			$weight = $this->positiveInt($this->postedText($item_fields, 'weight', (string)$base_item['weight']));
+
+			if ($weight === null) {
+				$errors[] = sprintf($this->language->get('error_item_weight'), $base_item['name']);
+			}
+
+			$quantity = $this->positiveInt($this->postedText($item_fields, 'quantity', (string)$base_item['quantity']));
+
+			if ($quantity === null) {
+				$errors[] = sprintf($this->language->get('error_item_quantity'), $base_item['name']);
+			}
+
+			$ware_key = $this->postedText($item_fields, 'ware_key', (string)$base_item['ware_key']);
+
+			if ($ware_key === '' || mb_strlen($ware_key, 'UTF-8') > 20) {
+				$errors[] = sprintf($this->language->get('error_item_ware_key'), $base_item['name']);
+			}
+
+			$item_comment = $this->postedText($item_fields, 'comment', (string)$base_item['name']);
+
+			if ($item_comment === '') {
+				$item_comment = (string)$base_item['name'];
+			}
+
+			if (mb_strlen($item_comment, 'UTF-8') > 255) {
+				$errors[] = sprintf($this->language->get('error_item_comment'), $base_item['name']);
+				$item_comment = mb_substr($item_comment, 0, 255);
+			}
+
+			$price_text = $this->postedText($item_fields, 'price', (string)$base_item['price']);
+			$price = $price_text === '' ? null : $this->nonNegativeNumber($price_text);
+
+			if ($price === null) {
+				$errors[] = sprintf($this->language->get('error_item_price'), $base_item['name']);
+			}
+
+			$payment_text = $this->postedText($item_fields, 'payment', (string)$base_item['payment']);
+			$payment = $payment_text === '' ? 0.0 : $this->nonNegativeNumber($payment_text);
+
+			if ($payment === null) {
+				$errors[] = sprintf($this->language->get('error_item_payment'), $base_item['name']);
+			}
+
+			$vat_rate_text = $this->postedText($item_fields, 'vat_rate', '');
+
+			if ($vat_rate_text !== '' && $this->nonNegativeNumber($vat_rate_text) === null) {
+				$errors[] = sprintf($this->language->get('error_item_vat_rate'), $base_item['name']);
+				$vat_rate_text = '';
+			}
+
+			$vat_sum_text = $this->postedText($item_fields, 'vat_sum', '');
+
+			if ($vat_sum_text !== '' && $this->nonNegativeNumber($vat_sum_text) === null) {
+				$errors[] = sprintf($this->language->get('error_item_vat_sum'), $base_item['name']);
+				$vat_sum_text = '';
+			}
+
+			$length = null;
+			$width = null;
+			$height = null;
+
+			if ($pack_mode === 'separate') {
+				$length = $this->positiveInt($this->postedText($item_fields, 'length', (string)max(1, (int)ceil($base_item['length']))));
+				$width = $this->positiveInt($this->postedText($item_fields, 'width', (string)max(1, (int)ceil($base_item['width']))));
+				$height = $this->positiveInt($this->postedText($item_fields, 'height', (string)max(1, (int)ceil($base_item['height']))));
+
+				if ($length === null || $width === null || $height === null) {
+					$errors[] = sprintf($this->language->get('error_item_dimensions'), $base_item['name']);
+				}
+
+				$length = $length !== null ? $length : max(1, (int)ceil($base_item['length']));
+				$width = $width !== null ? $width : max(1, (int)ceil($base_item['width']));
+				$height = $height !== null ? $height : max(1, (int)ceil($base_item['height']));
+			}
+
+			$item_weight = $weight !== null ? $weight : (int)$base_item['weight'];
+			$item_quantity = $quantity !== null ? $quantity : (int)$base_item['quantity'];
+
+			$item_overrides[$op_id] = [
+				'weight'   => $item_weight,
+				'quantity' => $item_quantity,
+				'ware_key' => $ware_key !== '' ? $ware_key : (string)$base_item['ware_key'],
+				'comment'  => $item_comment,
+				'price'    => $price !== null ? $price : (float)$base_item['price'],
+				'payment'  => $payment !== null ? $payment : (float)$base_item['payment'],
+				'vat_rate' => $vat_rate_text,
+				'vat_sum'  => $vat_sum_text,
+			];
+
+			if ($pack_mode === 'separate') {
+				$item_overrides[$op_id]['length'] = $length;
+				$item_overrides[$op_id]['width'] = $width;
+				$item_overrides[$op_id]['height'] = $height;
+			}
+
+			$total_weight += $item_weight * $item_quantity;
+		}
+
+		if ($tariff_code <= 0) {
+			$errors[] = $this->language->get('error_tariff');
+		} else {
+			$known_tariffs = array_map('strval', (array)$this->statics->get('variants_map'));
+
+			foreach ((array)$this->statics->get('variants') as $variant_key => $variant) {
+				$known_tariffs[] = isset($variant['code']) ? (string)$variant['code'] : (string)$variant_key;
+			}
+
+			if (!in_array((string)$tariff_code, $known_tariffs, true)) {
+				$errors[] = sprintf($this->language->get('error_tariff_exists'), $tariff_code);
+			}
+
+			$pickup_tariffs = array_map('strval', (array)$this->statics->get('variants_map'));
+			$is_pickup = in_array((string)$tariff_code, $pickup_tariffs, true);
+
+			if ($is_pickup) {
+				if ($delivery_point === '') {
+					$errors[] = $this->language->get('error_pvz_required');
+				}
+			} else {
+				if ($delivery_point !== '') {
+					$errors[] = $this->language->get('error_pvz_not_allowed');
+				}
+
+				if ($to_address === '') {
+					$errors[] = $this->language->get('error_address_required');
+				}
+			}
+		}
+
+		if (isset($fields['assign']) && is_array($fields['assign'])) {
+			foreach ($fields['assign'] as $op_id => $number) {
+				$assign[(int)$op_id] = (int)$number;
+			}
+		}
+
+		if (isset($fields['services']) && is_array($fields['services'])) {
+			$services = array_map('strval', $fields['services']);
+		}
+
+		if ($pack_mode === 'single') {
+			$raw_places = isset($fields['places']) && is_array($fields['places']) ? $fields['places'] : [];
+			$raw_count = 0;
+
+			foreach ($raw_places as $number => $place) {
+				$number = (int)$number;
+
+				if ($number < 1 || $number > 50 || !is_array($place)) {
+					continue;
+				}
+
+				$raw_count++;
+
+				$weight = $this->positiveInt(isset($place['weight']) ? $place['weight'] : null);
+				$length = $this->positiveInt(isset($place['length']) ? $place['length'] : null);
+				$width = $this->positiveInt(isset($place['width']) ? $place['width'] : null);
+				$height = $this->positiveInt(isset($place['height']) ? $place['height'] : null);
+
+				if ($weight === null) {
+					$errors[] = sprintf($this->language->get('error_place_weight'), $number);
+				}
+
+				if ($length === null || $width === null || $height === null) {
+					$errors[] = sprintf($this->language->get('error_place_dimensions'), $number);
+				}
+
+				if ($weight !== null && $length !== null && $width !== null && $height !== null) {
+					$places[$number] = [
+						'weight' => $weight,
+						'length' => $length,
+						'width'  => $width,
+						'height' => $height,
+					];
+				}
+			}
+
+			if (!$raw_count) {
+				$errors[] = $this->language->get('error_places');
+			}
+		}
+
+		$overrides = [
+			'recipient_name'   => $recipient_name,
+			'recipient_phone'  => $recipient_phone,
+			'recipient_email'  => $recipient_email,
+			'to_city'          => $to_city,
+			'to_city_code'     => $to_city_code,
+			'to_address'       => $to_address,
+			'comment'          => $comment,
+			'delivery_cost'    => $delivery_cost !== null ? $delivery_cost : 0,
+			'delivery_vat_rate' => $delivery_vat_rate_text,
+			'delivery_vat_sum' => $delivery_vat_sum_text,
+			'seller_name'      => $this->postedText($fields, 'seller_name', ''),
+			'seller_inn'       => $this->postedText($fields, 'seller_inn', ''),
+			'seller_phone'     => $this->postedText($fields, 'seller_phone', ''),
+			'seller_address'   => $this->postedText($fields, 'seller_address', ''),
+			'seller_ownership' => $this->postedText($fields, 'seller_ownership', ''),
+			'pack_mode'        => $pack_mode,
+			'items'            => $item_overrides,
+			'total_weight'     => $total_weight,
+		];
+
+		return $errors;
+	}
+
+	protected function postedText($fields, $key, $default = '') {
+		if (!is_array($fields) || !array_key_exists($key, $fields)) {
+			return trim((string)$default);
+		}
+
+		if (is_array($fields[$key]) || is_object($fields[$key])) {
+			return trim((string)$default);
+		}
+
+		return trim((string)$fields[$key]);
+	}
+
+	protected function positiveInt($value) {
+		if (is_array($value) || is_object($value)) {
+			return null;
+		}
+
+		$value = trim((string)$value);
+
+		if ($value === '' || !is_numeric($value) || (float)$value <= 0) {
+			return null;
+		}
+
+		return max(1, (int)round((float)$value));
+	}
+
+	protected function nonNegativeNumber($value) {
+		if (is_array($value) || is_object($value)) {
+			return null;
+		}
+
+		$value = trim((string)$value);
+
+		if ($value === '' || !is_numeric($value) || (float)$value < 0) {
+			return null;
+		}
+
+		return (float)$value;
 	}
 
 	protected function getSelectedOrders() {
@@ -1107,17 +1544,111 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->backToList(sprintf($this->language->get('text_remove_db_success'), $order_id));
 	}
 
+	public function orderFormJs(&$route, &$data, &$output) {
+		if (!$this->config->get($this->sdek->getPrefix() . '_status')) {
+			return;
+		}
+
+		$search = <<<'JS'
+if (json['shipping_methods']) {
+JS;
+
+		if (strpos($output, $search) !== false && strpos($output, '$(\'.sdek_v2\').remove();') === false) {
+			$output = str_replace($search, $search . "\n" . '$(\'.sdek_v2\').remove();' . "\n", $output);
+		}
+
+		$search = <<<'JS'
+for (j in json['shipping_methods'][i]['quote']) {
+JS;
+
+		$add = <<<'JS'
+if (json['shipping_methods'][i]['quote'][j]['code'][0] == 'sdek_v2') {
+  $('select[name=\'shipping_method\']').parent().after(json['shipping_methods'][i]['quote'][j]['description']);
+}
+JS;
+
+		if (strpos($output, $search) !== false && strpos($output, "quote'][j]['code'][0] == 'sdek_v2'") === false) {
+			$output = str_replace($search, $search . "\n" . $add, $output);
+		}
+
+		$search = <<<'JS'
+$('select[name=\'shipping_method\']').html(html);
+JS;
+
+		$add = <<<'JS'
+$('div[data-shipping="' + $('select[name=\'shipping_method\'] option:selected').val() + '"]').removeClass('hidden');
+JS;
+
+		if (strpos($output, $search) !== false && strpos($output, 'div[data-shipping="') === false) {
+			$output = str_replace($search, $search . "\n" . $add, $output);
+		}
+
+		$search = <<<'JS'
+$('#button-shipping-method').on('click', function() {
+JS;
+
+		if (strpos($output, $search) !== false && strpos($output, 'function sdek_v2_set_pickup_id') === false) {
+			$catalog = isset($data['catalog']) ? (string)$data['catalog'] : '';
+			$api_token = isset($data['api_token']) ? (string)$data['api_token'] : '';
+			$catalog = str_replace(array('\\', "'"), array('\\\\', "\\'"), $catalog);
+			$api_token = str_replace(array('\\', "'"), array('\\\\', "\\'"), $api_token);
+
+			$add = <<<'JS'
+function sdek_v2_set_pickup_id(id, type) {
+  $.ajax({
+    url: '{{CATALOG}}index.php?route=extension/shipping/' + $('select[name=\'shipping_method\'] option:selected').val().split('.')[0] + '/setPickupId&api_token={{API_TOKEN}}&store_id=' + $('select[name=\'store_id\'] option:selected').val(),
+    type: 'post',
+    data: 'id=' + id + '&type=' + type,
+    dataType: 'json',
+    crossDomain: true,
+    beforeSend: function() {
+      $('#button-shipping-method').button('loading');
+      $('.sdek_v2 > div').append(' <i class="fa fa-circle-o-notch fa-spin"></i>');
+    },
+    complete: function() {
+      $('#button-shipping-address').click();
+      $('#button-shipping-method').button('reset');
+      $('.sdek_v2 .fa-spin').remove();
+    }
+  });
+};
+
+$('#input-shipping-method').on('change', function() {
+  $('.sdek_v2').addClass('hidden');
+  $('div[data-shipping="' + $(this).val() + '"]').removeClass('hidden');
+});
+JS;
+
+			$add = str_replace(array('{{CATALOG}}', '{{API_TOKEN}}'), array($catalog, $api_token), $add);
+
+			$output = str_replace($search, $add . "\n" . $search, $output);
+		}
+	}
+
 	public function install() {
 		if (!$this->user->hasPermission('modify', 'extension/extension/shipping')) {
 			return;
 		}
 
+		$legacy_menu = DIR_APPLICATION . 'controller/extension/shipping/' . $this->code . '_menu.php';
+
+		if (is_file($legacy_menu)) {
+			@unlink($legacy_menu);
+		}
+
 		$this->load->model('setting/event');
+
+		foreach (['checkout_js', 'validate_pickup', 'order_add', 'order_edit', 'admin_menu', 'order_form', 'shipping_view'] as $event) {
+			$this->model_setting_event->deleteEventByCode($this->code . '_' . $event);
+		}
 
 		$this->model_setting_event->addEvent($this->code . '_checkout_js', 'catalog/controller/common/header/before', 'extension/shipping/' . $this->code . '/addCheckoutJs');
 		$this->model_setting_event->addEvent($this->code . '_validate_pickup', 'catalog/controller/checkout/shipping_method/save/before', 'extension/shipping/' . $this->code . '/validatePickup');
 		$this->model_setting_event->addEvent($this->code . '_order_add', 'catalog/model/checkout/order/addOrder/after', 'extension/shipping/' . $this->code . '/addOrderAfter');
 		$this->model_setting_event->addEvent($this->code . '_order_edit', 'catalog/model/checkout/order/editOrder/after', 'extension/shipping/' . $this->code . '/editOrderAfter');
+		$this->model_setting_event->addEvent($this->code . '_admin_menu', 'admin/view/common/column_left/before', 'common/' . $this->code . '_menu/addMenu');
+		$this->model_setting_event->addEvent($this->code . '_order_form', 'admin/view/sale/order_form/after', 'extension/shipping/' . $this->code . '/orderFormJs');
+		$this->model_setting_event->addEvent($this->code . '_shipping_view', 'catalog/view/checkout/shipping_method/after', 'extension/shipping/' . $this->code . '/shippingMethodDescription');
 
 		$this->load->model($this->sdek->getRoute());
 
@@ -1135,6 +1666,9 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->model_setting_event->deleteEventByCode($this->code . '_validate_pickup');
 		$this->model_setting_event->deleteEventByCode($this->code . '_order_add');
 		$this->model_setting_event->deleteEventByCode($this->code . '_order_edit');
+		$this->model_setting_event->deleteEventByCode($this->code . '_admin_menu');
+		$this->model_setting_event->deleteEventByCode($this->code . '_order_form');
+		$this->model_setting_event->deleteEventByCode($this->code . '_shipping_view');
 
 		$this->load->model($this->sdek->getRoute());
 

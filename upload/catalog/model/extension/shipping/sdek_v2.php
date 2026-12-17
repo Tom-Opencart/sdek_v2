@@ -106,7 +106,8 @@ class ModelExtensionShippingSdekV2 extends Model {
 	protected function getShippingCity() {
 		$city = trim($this->address['city']);
 		$zone = (int)$this->address['zone_id'];
-		$data = $this->sdek->getCache('city', $city . '_' . $zone);
+		$cache_key = $city . '_' . $zone . '_' . (int)$this->config->get($this->sdek->getPrefix() . '_consider');
+		$data = $this->sdek->getCache('city', $cache_key);
 
 		if ($data === -1) {
 			return 0;
@@ -126,11 +127,11 @@ class ModelExtensionShippingSdekV2 extends Model {
 			if ($data) {
 				$this->sdek->sendLog(1, 'city', ['city' => $city, 'zone_id' => $zone], $data);
 
-				$this->sdek->setCache('city', $city . '_' . $zone, $data);
+				$this->sdek->setCache('city', $cache_key, $data);
 			} else {
 				$this->sdek->sendLog(0, 'city', ['city' => $city, 'zone_id' => $zone]);
 
-				$this->sdek->setCache('city', $city . '_' . $zone, -1);
+				$this->sdek->setCache('city', $cache_key, -1);
 			}
 		}
 
@@ -268,7 +269,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$package = isset($this->params['packages'][0]) ? $this->params['packages'][0] : $this->getCartPackage();
 
 		foreach ($points as $point) {
-			if ((float)$point['weight_min'] > 0 && ($point['weight_min'] * 1000) >= $package['weight']) {
+			if ((float)$point['weight_min'] > 0 && ($point['weight_min'] * 1000) > $package['weight']) {
 				continue;
 			}
 
@@ -308,41 +309,22 @@ class ModelExtensionShippingSdekV2 extends Model {
 	}
 
 	protected function getCacheName() {
-		$cache_name = '.';
+		$prefix = $this->sdek->getPrefix();
+		$setting_keys = [
+			'currency', 'round', 'cheep', 'daymodifier', 'add_days', 'consider', 'title', 'sort_order',
+			'weight_class_id', 'length_class_id', 'default_type', 'default_weight', 'default_length',
+			'default_width', 'default_height', 'box_weight', 'box_length', 'box_width', 'box_height',
+			'calc_type', 'tax_class_id', 'stops', 'costs', 'map_status', 'cap_status',
+		];
+		$state = [$this->config->get('config_store_id')];
 
-		$data = array_merge(
-			[
-				$this->config->get('config_store_id'),
-				$this->config->get($this->sdek->getPrefix() . '_currency'),
-				$this->config->get($this->sdek->getPrefix() . '_round'),
-				$this->config->get($this->sdek->getPrefix() . '_cheep'),
-				$this->config->get($this->sdek->getPrefix() . '_daymodifier'),
-				$this->config->get($this->sdek->getPrefix() . '_add_days'),
-				$this->config->get($this->sdek->getPrefix() . '_consider'),
-				$this->config->get($this->sdek->getPrefix() . '_title'),
-				$this->config->get($this->sdek->getPrefix() . '_sort_order'),
-				$this->config->get($this->sdek->getPrefix() . '_weight_class_id'),
-				$this->config->get($this->sdek->getPrefix() . '_length_class_id'),
-				$this->config->get($this->sdek->getPrefix() . '_default_type'),
-				$this->config->get($this->sdek->getPrefix() . '_default_weight'),
-				$this->config->get($this->sdek->getPrefix() . '_default_length'),
-				$this->config->get($this->sdek->getPrefix() . '_default_width'),
-				$this->config->get($this->sdek->getPrefix() . '_default_height'),
-				$this->config->get($this->sdek->getPrefix() . '_box_weight'),
-				$this->config->get($this->sdek->getPrefix() . '_box_length'),
-				$this->config->get($this->sdek->getPrefix() . '_box_width'),
-				$this->config->get($this->sdek->getPrefix() . '_box_height'),
-				$this->config->get($this->sdek->getPrefix() . '_calc_type'),
-				$this->config->get($this->sdek->getPrefix() . '_tax_class_id'),
-				$this->config->get($this->sdek->getPrefix() . '_stops'),
-				$this->config->get($this->sdek->getPrefix() . '_costs'),
-				$this->config->get($this->sdek->getPrefix() . '_map_status'),
-				$this->config->get($this->sdek->getPrefix() . '_cap_status'),
-			],
-			$this->params
-		);
+		foreach ($setting_keys as $key) {
+			$state[] = $this->config->get($prefix . '_' . $key);
+		}
 
-		return $cache_name . md5(json_encode($data));
+		$state = array_merge($state, $this->params);
+
+		return '.' . md5(json_encode($state));
 	}
 
 	public function getExportOrder($order_id) {

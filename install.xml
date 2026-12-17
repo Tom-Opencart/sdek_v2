@@ -5,99 +5,6 @@
   <version>1.0.0</version>
   <author>opencartforum.com.ru</author>
   <link>https://opencartforum.com.ru/</link>
-  <file path="admin/controller/common/column_left.php">
-    <operation error="skip">
-      <search><![CDATA[// Customer]]></search>
-      <add position="before"><![CDATA[
-			if ($this->config->get('shipping_sdek_v2_status') && $this->config->get('shipping_sdek_v2_admin_menu') && $this->user->hasPermission('access', 'extension/shipping/sdek_v2')) {
-				$sdek_v2 = array();
-
-				$sdek_v2[] = array(
-					'name'     => '<span class="fa fa-truck fa-fw"></span> Настройки',
-					'href'     => $this->url->link('extension/shipping/sdek_v2', 'user_token=' . $this->session->data['user_token'], true),
-					'children' => array()
-				);
-
-				$sdek_v2[] = array(
-					'name'     => '<span class="fa fa-shopping-cart fa-fw"></span> Заказы',
-					'href'     => $this->url->link('extension/shipping/sdek_v2/order', 'user_token=' . $this->session->data['user_token'], true),
-					'children' => array()
-				);
-
-				$sdek_v2[] = array(
-					'name'     => '<span class="fa fa-book fa-fw"></span> Документация API',
-					'href'     => 'https://apidoc.cdek.ru/',
-					'children' => array()
-				);
-
-				$sdek_v2[] = array(
-					'name'     => '<span class="fa fa-user fa-fw"></span> Кабинет СДЭК',
-					'href'     => 'https://lk.cdek.ru',
-					'children' => array()
-				);
-
-				$data['menus'][] = array(
-					'id'       => 'menu-sdek-v2',
-					'icon'     => 'fa-cube',
-					'name'     => 'СДЭК',
-					'href'     => '',
-					'children' => $sdek_v2
-				);
-			}
-
-			]]></add>
-    </operation>
-  </file>
-  <file path="admin/view/template/sale/order_form.twig">
-    <operation error="skip">
-      <search><![CDATA[if (json['shipping_methods']) {]]></search>
-      <add position="after"><![CDATA[
-$('.sdek_v2').remove();
-    ]]></add>
-    </operation>
-    <operation error="skip">
-      <search><![CDATA[for (j in json['shipping_methods'][i]['quote']) {]]></search>
-      <add position="after"><![CDATA[
-if (json['shipping_methods'][i]['quote'][j]['code'][0] == 'sdek_v2') {
-  $('select[name=\'shipping_method\']').parent().after(json['shipping_methods'][i]['quote'][j]['description']);
-}
-      ]]></add>
-    </operation>
-    <operation error="skip">
-      <search><![CDATA[$('select[name=\'shipping_method\']').html(html);]]></search>
-      <add position="after"><![CDATA[
-$('div[data-shipping="' + $('select[name=\'shipping_method\'] option:selected').val() + '"]').removeClass('hidden');
-    ]]></add>
-    </operation>
-    <operation error="skip">
-      <search><![CDATA[$('#button-shipping-method').on('click', function() {]]></search>
-      <add position="before"><![CDATA[
-function sdek_v2_set_pickup_id(id, type) {
-  $.ajax({
-    url: '{{ catalog }}index.php?route=extension/shipping/' + $('select[name=\'shipping_method\'] option:selected').val().split('.')[0] + '/setPickupId&api_token={{ api_token }}&store_id=' + $('select[name=\'store_id\'] option:selected').val(),
-    type: 'post',
-    data: 'id=' + id + '&type=' + type,
-    dataType: 'json',
-    crossDomain: true,
-    beforeSend: function() {
-      $('#button-shipping-method').button('loading');
-      $('.sdek_v2 > div').append(' <i class="fa fa-circle-o-notch fa-spin"></i>');
-    },
-    complete: function() {
-      $('#button-shipping-address').click();
-      $('#button-shipping-method').button('reset');
-      $('.sdek_v2 .fa-spin').remove();
-    }
-  });
-};
-
-$('#input-shipping-method').on('change', function() {
-  $('.sdek_v2').addClass('hidden');
-  $('div[data-shipping="' + $(this).val() + '"]').removeClass('hidden');
-});
-      ]]></add>
-    </operation>
-  </file>
   <file path="catalog/controller/checkout/simplecheckout_shipping.php">
     <operation error="skip">
       <search><![CDATA[private function validator($shippingMethod) {]]></search>
@@ -124,18 +31,6 @@ $('#input-shipping-method').on('change', function() {
 			}
 		}
 ]]></add>
-    </operation>
-  </file>
-  <file path="catalog/view/theme/*/template/checkout/shipping_method.twig">
-    <operation error="skip">
-      <search><![CDATA[{{ quote.title }} - {{ quote.text }}</label>]]></search>
-      <add position="replace"><![CDATA[
-    {{ quote.title }} - {{ quote.text }}
-    {% if quote.description %}
-    <br /><small>{{ quote.description }}</small>
-    {% endif %}
-  </label>
-      ]]></add>
     </operation>
   </file>
 </modification>

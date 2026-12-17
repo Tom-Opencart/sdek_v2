@@ -1,223 +1,274 @@
-function sdek_v2_init(collection, type) {
-    ymaps.ready(
-        function () {
-            if (typeof collection != 'undefined' && collection != '') {
-                sdek_v2_create_modal();
+(function (window, document) {
+    'use strict';
 
-                var map = new ymaps.Map('sdek_v2_map', {
-                        center: collection.data.features[0].geometry.coordinates,
-                        controls: collection.controls,
-                        zoom: 10,
-                    }),
-                    cluster = new ymaps.ObjectManager({
-                        clusterize: true,
-                        gridSize: 32,
-                        margin: 20,
-                        preset: 'islands#invertedGrayClusterIcons',
-                    });
+    var MODAL_ID = 'sdek_v2_modal';
+    var MAP_ID = 'sdek_v2_map';
+    var currentVariant = null;
 
-                cluster.add(collection.data);
+    function getDialogWidth() {
+        var screenWidth = document.documentElement.clientWidth || 320;
 
-                map.geoObjects.add(cluster);
+        return Math.min(1200, Math.max(280, screenWidth - 20));
+    }
 
-                cluster.clusters.events
-                    .add('mouseenter', function (e) {
-                        cluster.clusters.setClusterOptions(e.get('objectId'), {
-                            preset: 'islands#grayClusterIcons'
-                        });
-                    })
-                    .add('mouseleave', function (e) {
-                        cluster.clusters.setClusterOptions(e.get('objectId'), {
-                            preset: 'islands#invertedGrayClusterIcons'
-                        });
-                    });
+    function openDialogFrame() {
+        var dialogWidth = getDialogWidth();
+        var dialogHeight = Math.max(300, (document.documentElement.clientHeight || 500) - 150);
 
-                for (var i in collection.delivery) {
-                    switch (i) {
-                        case 'pvz':
-                            var floatIndex = 2;
-                            break;
-                        case 'postamat':
-                            var floatIndex = 1;
-                            break;
-                        default:
-                            var floatIndex = 0;
-                            break;
-                    }
+        $('#' + MODAL_ID).remove();
 
-                    var delivery = collection.delivery[i],
-                        button = new ymaps.control.Button({
-                            data: {
-                                content: delivery.content,
-                                title: delivery.title,
-                                code: delivery.code,
-                            },
-                            options: {
-                                selectOnClick: true,
-                                size: 'small',
-                                float: 'left',
-                                floatIndex: floatIndex,
-                                maxWidth: 150,
-                            }
-                        });
+        var modal = $('<div>', { id: MODAL_ID, 'class': 'modal sdek_map' });
+        var dialog = $('<div>', { 'class': 'modal-dialog modal-lg sdek_modal' }).css('width', dialogWidth + 'px');
+        var content = $('<div>', { 'class': 'modal-content' });
+        var header = $('<div>', { 'class': 'modal-header' });
+        var body = $('<div>', { 'class': 'modal-body' });
+        var close = $('<button>', { type: 'button', 'class': 'close', 'data-dismiss': 'modal', 'aria-hidden': 'true' }).html('&times;');
+        var title = $('<h4>', { 'class': 'modal-title' }).append($('<img>', { src: 'image/catalog/sdek_v2/logo.png', alt: 'СДЭК' }));
+        var mapBox = $('<div>', { id: MAP_ID }).css({ width: (dialogWidth - 30) + 'px', height: dialogHeight + 'px' });
 
-                    map.controls.add(button);
+        header.append(close).append(title);
+        body.append(mapBox);
+        content.append(header).append(body);
+        dialog.append(content);
+        modal.append(dialog);
+        $('body').append(modal);
+    }
 
-                    button.events
-                        .add('press', function(e) {
-                            target = e.get('target');
-                            code = target.data.get('code');
+    function getCheckedMethods() {
+        var result = [];
 
-                            map.controls.each(function(e) {
-                                if (e.options.getName() == 'button' && e != target && e.deselect()) {
-                                    e.deselect();
-                                }
-                            });
+        $('input[name="shipping_method"]').each(function () {
+            var value = String($(this).val() || '');
 
-                            cluster.setFilter("object.params.code == code");
-                        })
-                        .add('deselect', function(e) {
-                            cluster.setFilter(false);
-                        });
-                }
-
-                setTimeout(function () {
-                    if (typeof type != 'undefined' && type != '' && $('#sdek_v2_filter_' + type).is('i')) {
-                        $('#sdek_v2_filter_' + type).click();
-                    }
-
-                    $('#sdek_v2_modal').modal('show');
-                }, 100);
+            if (value.indexOf('sdek_v2.') === 0) {
+                result.push(value);
             }
-        }
-    );
-}
+        });
 
-function sdek_v2_create_modal() {
-    $('#sdek_v2_modal').remove();
+        return result;
+    }
 
-
-    html  = '<div id="sdek_v2_modal" class="modal sdek_map">';
-    html += '  <div class="modal-dialog modal-lg sdek_modal" style="width: 1200px">';
-    html += '    <div class="modal-content">';
-    html += '      <div class="modal-header">';
-    html += '        <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>';
-    html += '        <h4 class="modal-title"><img src="image/catalog/sdek_v2/logo.png" /></h4>';
-    html += '      </div>';
-    html += '      <div class="modal-body"></div>';
-    html += '    </div';
-    html += '  </div>';
-    html += '</div>';
-
-    $('body').append(html);
-
-    var width = $('#sdek_v2_modal .sdek_modal').width() - 30,
-        height = document.documentElement.clientHeight - 150;
-
-    $('#sdek_v2_modal .modal-body').append('<div id="sdek_v2_map" style="width: ' + width + 'px; height: ' + height + 'px;"></div>');
-}
-
-let sdek_v2_active, sdek_v2_variant, sdek_v2_variants = [];
-
-function sdek_v2_show_map(city_code, variant, type) {
-    $('input[name="shipping_method"]').each(function () {
-        let sdek_v2_temp = $(this).val().split('.');
-
-        if (sdek_v2_temp[0] == 'sdek_v2') {
-            sdek_v2_variants.push($(this).val());
-
-            if ($(this).is(':checked')) {
-                sdek_v2_active = $(this).val();
-            }
-        }
-    });
-
-    sdek_v2_variant = variant;
-
-    $.ajax({
-        url: 'index.php?route=extension/shipping/sdek_v2/getMap',
-        type: 'post',
-        data: 'variants=' + sdek_v2_variants + '&city_code=' + city_code,
-        dataType: 'json',
-        success: function(json) {
-            sdek_v2_init(json, type);
-        }
-    });
-}
-
-function sdek_v2_hide_modal() {
-    $('#sdek_v2_modal').modal('hide');
-}
-
-function sdek_v2_set_pickup_id(id, type, variant) {
-    $.ajax({
-        url: 'index.php?route=extension/shipping/sdek_v2/setPickupId',
-        type: 'post',
-        data: 'id=' + id + '&type=' + type,
-        dataType: 'json',
-        complete: function() {
-            sdek_v2_hide_modal();
-
-            if (variant != null) {
-                sdek_v2_variant = variant;
-            }
-
-            if (sdek_v2_variant != null) {
-                $('input[value="sdek_v2.sdek_v2_' + sdek_v2_variant + '"]').prop('checked', true);
-            }
-
-            if (typeof (reloadAll) == 'function') {
-                reloadAll();
-            }
-
-            setTimeout(function () {
-                $('#button-shipping-address,#button-guest-shipping').trigger('click');
-            }, 500);
-
-            $('a[href=\'#collapse-shipping-method\']').trigger('click');
-
-            if ($('.fastorder-panel-default').length) {
-                $('.shipping-method').load('index.php?route=checkout/oct_fastorder/shipping_method', $('.checkout_form input[type=\'text\'], .checkout_form input[type=\'date\'], .checkout_form input[type=\'datetime-local\'], .checkout_form input[type=\'time\'], .checkout_form input[type=\'password\'], .checkout_form input[type=\'hidden\'], .checkout_form input[type=\'checkbox\']:checked, .checkout_form input[type=\'radio\']:checked, input[name=\'shipping_method\']:first, .checkout_form textarea, .checkout_form select'), function() {
-                    $('#cart-table').load('index.php?route=checkout/oct_fastorder/cart', $('.checkout_form input[type=\'text\'], .checkout_form input[type=\'date\'], .checkout_form input[type=\'datetime-local\'], .checkout_form input[type=\'time\'], .checkout_form input[type=\'password\'], .checkout_form input[type=\'hidden\'], .checkout_form input[type=\'checkbox\']:checked, .checkout_form input[type=\'radio\']:checked, .checkout_form textarea, .checkout_form select'));
-                });
-            }
-
-            if (typeof (update_checkout) == 'function') {
-                update_checkout();
-            }
-
-            if (typeof (ajax_update_cart) == 'function') {
-                ajax_update_cart(true);
-            }
-
-            if (typeof (refreshmetods) == 'function') {
-                refreshmetods();
-            }
-
-            if (typeof (uniShippingUpdate) == 'function') {
-                uniShippingUpdate();
-            }
-
-            if (typeof (sdek_shipping_widget_update) == 'function') {
-                sdek_shipping_widget_update();
-            }
-        }
-    });
-};
-
-function sdek_v2_layout() {
-    $('.sdek-pvz').each(function() {
-        var pvz = $(this);
-        var label = pvz.closest('label');
-
-        if (!label.length || (pvz.is(':last-child') && pvz.prev().is('br.sdek-br'))) {
+    function activatePointType(type) {
+        if (!type) {
             return;
         }
 
-        pvz.detach();
-        label.append('<br class="sdek-br" />').append(pvz);
-    });
-}
+        var switcher = $('#sdek_v2_filter_' + type);
 
-$(document).ajaxComplete(sdek_v2_layout);
-$(sdek_v2_layout);
+        if (switcher.is('i')) {
+            switcher.trigger('click');
+        }
+    }
+
+    function addLayerButton(map, objects, item, order) {
+        var button = new ymaps.control.Button({
+            data: {
+                code: item.code,
+                title: item.title,
+                content: item.content
+            },
+            options: {
+                maxWidth: 150,
+                floatIndex: order,
+                float: 'left',
+                size: 'small',
+                selectOnClick: true
+            }
+        });
+
+        button.events.add('press', function (event) {
+            var active = event.get('target');
+            var activeCode = active.data.get('code');
+
+            map.controls.each(function (control) {
+                if (control.options.getName() === 'button' && control !== active) {
+                    control.deselect();
+                }
+            });
+
+            objects.setFilter('object.params.code == "' + activeCode + '"');
+        });
+
+        button.events.add('deselect', function () {
+            objects.setFilter(false);
+        });
+
+        map.controls.add(button);
+    }
+
+    function buildPointObjects(collection) {
+        var objects = new ymaps.ObjectManager({
+            preset: 'islands#invertedGrayClusterIcons',
+            margin: 20,
+            gridSize: 32,
+            clusterize: true
+        });
+
+        objects.add(collection.data);
+
+        function changeHover(preset) {
+            return function (event) {
+                objects.clusters.setClusterOptions(event.get('objectId'), { preset: preset });
+            };
+        }
+
+        objects.clusters.events.add('mouseenter', changeHover('islands#grayClusterIcons'));
+        objects.clusters.events.add('mouseleave', changeHover('islands#invertedGrayClusterIcons'));
+
+        return objects;
+    }
+
+    function renderMap(collection, type) {
+        if (!collection || !collection.data || !collection.data.features || !collection.data.features.length) {
+            return;
+        }
+
+        ymaps.ready(function () {
+            openDialogFrame();
+
+            var map = new ymaps.Map(MAP_ID, {
+                zoom: 10,
+                controls: collection.controls,
+                center: collection.data.features[0].geometry.coordinates
+            });
+            var objects = buildPointObjects(collection);
+            var delivery = collection.delivery || {};
+            var orders = { pvz: 2, postamat: 1 };
+
+            map.geoObjects.add(objects);
+
+            for (var name in delivery) {
+                if (Object.prototype.hasOwnProperty.call(delivery, name)) {
+                    addLayerButton(map, objects, delivery[name], orders[name] || 0);
+                }
+            }
+
+            window.setTimeout(function () {
+                activatePointType(type);
+                $('#' + MODAL_ID).modal('show');
+            }, 100);
+        });
+    }
+
+    function buildFastOrderFields(withShipping) {
+        var selectors = [
+            '.checkout_form select',
+            '.checkout_form textarea',
+            '.checkout_form input[type="text"]',
+            '.checkout_form input[type="date"]',
+            '.checkout_form input[type="datetime-local"]',
+            '.checkout_form input[type="time"]',
+            '.checkout_form input[type="password"]',
+            '.checkout_form input[type="hidden"]',
+            '.checkout_form input[type="checkbox"]:checked',
+            '.checkout_form input[type="radio"]:checked'
+        ];
+
+        if (withShipping) {
+            selectors.push('input[name="shipping_method"]:first');
+        }
+
+        return $(selectors.join(', '));
+    }
+
+    function updateCheckoutState() {
+        if (typeof window.reloadAll === 'function') {
+            window.reloadAll();
+        }
+
+        $('a[href="#collapse-shipping-method"]').trigger('click');
+
+        var addressButton = $('#button-shipping-address, #button-guest-shipping');
+
+        window.setTimeout(function () {
+            addressButton.trigger('click');
+        }, 500);
+
+        if ($('.fastorder-panel-default').length) {
+            $('.shipping-method').load(
+                'index.php?route=checkout/oct_fastorder/shipping_method',
+                buildFastOrderFields(true),
+                function () {
+                    $('#cart-table').load('index.php?route=checkout/oct_fastorder/cart', buildFastOrderFields(false));
+                }
+            );
+        }
+
+        var hooks = [
+            { name: 'update_checkout', args: [] },
+            { name: 'ajax_update_cart', args: [true] },
+            { name: 'refreshmetods', args: [] },
+            { name: 'uniShippingUpdate', args: [] },
+            { name: 'sdek_shipping_widget_update', args: [] }
+        ];
+
+        hooks.forEach(function (hook) {
+            if (typeof window[hook.name] === 'function') {
+                window[hook.name].apply(null, hook.args);
+            }
+        });
+    }
+
+    function hideDialog() {
+        $('#' + MODAL_ID).modal('hide');
+    }
+
+    function movePickupControls() {
+        $('.sdek-pvz').each(function () {
+            var control = $(this);
+            var label = control.closest('label');
+
+            if (!label.length) {
+                return;
+            }
+
+            if (control.is(':last-child') && control.prev().is('br.sdek-br')) {
+                return;
+            }
+
+            control.detach();
+            label.append('<br class="sdek-br" />').append(control);
+        });
+    }
+
+    window.sdek_v2_show_map = function (city_code, variant, type) {
+        currentVariant = variant;
+
+        $.ajax({
+            url: 'index.php?route=extension/shipping/sdek_v2/getMap',
+            type: 'post',
+            data: 'variants=' + getCheckedMethods().join(',') + '&city_code=' + encodeURIComponent(city_code),
+            dataType: 'json',
+            success: function (response) {
+                if (response && response.data && response.data.features && response.data.features.length) {
+                    renderMap(response, type);
+                }
+            }
+        });
+    };
+
+    window.sdek_v2_set_pickup_id = function (id, type, variant) {
+        $.ajax({
+            url: 'index.php?route=extension/shipping/sdek_v2/setPickupId',
+            type: 'post',
+            data: 'id=' + encodeURIComponent(id) + '&type=' + encodeURIComponent(type),
+            dataType: 'json',
+            complete: function () {
+                hideDialog();
+
+                if (typeof variant !== 'undefined' && variant !== null && variant !== '') {
+                    currentVariant = variant;
+                }
+
+                if (currentVariant !== null) {
+                    $('input[value="sdek_v2.sdek_v2_' + currentVariant + '"]').prop('checked', true);
+                }
+
+                updateCheckoutState();
+            }
+        });
+    };
+
+    $(document).ajaxComplete(movePickupControls);
+    $(movePickupControls);
+})(window, document);

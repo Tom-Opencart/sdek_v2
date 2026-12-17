@@ -17,73 +17,179 @@
   <div class="container-fluid">
     <form action="{{ action }}" method="post" id="form-send">
       {% for order in orders %}
-      <div class="panel panel-default">
+      <div class="panel panel-default sdek-v2-order">
         <div class="panel-heading">
           <div class="pull-right"><a href="{{ order.edit }}" class="btn btn-xs btn-default"><i class="fa fa-pencil"></i></a></div>
           <h3 class="panel-title">{{ column_order_id }} {{ order.order_id }} &mdash; {{ order.customer }}</h3>
         </div>
         <div class="panel-body">
           <div class="row">
-            <div class="col-sm-3">
-              <label class="control-label">{{ column_tariff }}</label>
-              <input type="text" name="order[{{ order.order_id }}][tariff_code]" value="{{ order.tariff_code }}" class="form-control" />
+            <div class="col-sm-4">
+              <label class="control-label">{{ entry_recipient_name }}</label>
+              <input type="text" name="order[{{ order.order_id }}][recipient_name]" value="{{ order.recipient_name|e }}" class="form-control" />
             </div>
-            <div class="col-sm-3">
-              <label class="control-label">{{ column_point }}</label>
-              <input type="text" name="order[{{ order.order_id }}][delivery_point]" value="{{ order.point }}" class="form-control" />
+            <div class="col-sm-4">
+              <label class="control-label">{{ entry_recipient_phone }}</label>
+              <input type="text" name="order[{{ order.order_id }}][recipient_phone]" value="{{ order.recipient_phone|e }}" class="form-control" />
+            </div>
+            <div class="col-sm-4">
+              <label class="control-label">{{ entry_recipient_email }}</label>
+              <input type="email" name="order[{{ order.order_id }}][recipient_email]" value="{{ order.recipient_email|e }}" class="form-control" />
             </div>
           </div>
-          <h4>{{ text_places }}</h4>
-          <table class="table table-bordered" id="places-{{ order.order_id }}">
-            <thead>
-              <tr>
-                <td class="text-left">{{ column_place }}</td>
-                <td class="text-left">{{ column_weight }}</td>
-                <td class="text-left">{{ entry_length }}</td>
-                <td class="text-left">{{ entry_width }}</td>
-                <td class="text-left">{{ entry_height }}</td>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="text-left">1</td>
-                <td><input type="text" name="order[{{ order.order_id }}][places][1][weight]" value="{{ order.weight }}" class="form-control" /></td>
-                <td><input type="text" name="order[{{ order.order_id }}][places][1][length]" value="" class="form-control" /></td>
-                <td><input type="text" name="order[{{ order.order_id }}][places][1][width]" value="" class="form-control" /></td>
-                <td><input type="text" name="order[{{ order.order_id }}][places][1][height]" value="" class="form-control" /></td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colspan="5" class="text-right">
-                  <button type="button" onclick="removePlace({{ order.order_id }});" class="btn btn-danger btn-sm"><i class="fa fa-minus-circle"></i> {{ button_remove_place }}</button>
-                  <button type="button" onclick="addPlace({{ order.order_id }});" class="btn btn-primary btn-sm"><i class="fa fa-plus-circle"></i> {{ button_add_place }}</button>
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-          <table class="table table-bordered">
-            <thead>
-              <tr>
-                <td class="text-left">{{ column_product }}</td>
-                <td class="text-right">{{ column_quantity }}</td>
-                <td class="text-left">{{ column_place }}</td>
-              </tr>
-            </thead>
-            <tbody>
-              {% for product in order.products %}
-              <tr>
-                <td class="text-left">{{ product.name|e }}</td>
-                <td class="text-right">{{ product.quantity }}</td>
-                <td class="text-left">
-                  <select name="order[{{ order.order_id }}][assign][{{ product.order_product_id }}]" class="form-control place-select-{{ order.order_id }}">
-                    <option value="1">1</option>
-                  </select>
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+          <div class="row" style="margin-top: 15px;">
+            <div class="col-sm-4">
+              <label class="control-label">{{ entry_recipient_city }}</label>
+              <input type="text" name="order[{{ order.order_id }}][to_city]" value="{{ order.to_city|e }}" class="form-control sdek-v2-city-name" autocomplete="off" />
+              <input type="hidden" name="order[{{ order.order_id }}][to_city_code]" value="{{ order.to_city_code|e }}" class="sdek-v2-city-code" />
+            </div>
+            <div class="col-sm-4">
+              <label class="control-label">{{ entry_recipient_address }}</label>
+              <input type="text" name="order[{{ order.order_id }}][to_address]" value="{{ order.to_address|e }}" class="form-control" />
+            </div>
+            <div class="col-sm-4">
+              <label class="control-label">{{ entry_pvz_code }}</label>
+              <input type="text" name="order[{{ order.order_id }}][delivery_point]" value="{{ order.point|e }}" class="form-control" />
+            </div>
+          </div>
+          <p class="help-block">{{ help_recipient_delivery }}</p>
+          <div class="row">
+            <div class="col-sm-3">
+              <label class="control-label">{{ column_tariff }}</label>
+              <input type="text" name="order[{{ order.order_id }}][tariff_code]" value="{{ order.tariff_code|e }}" class="form-control" />
+            </div>
+            <div class="col-sm-9">
+              <label class="control-label">{{ entry_comment }}</label>
+              <input type="text" name="order[{{ order.order_id }}][comment]" value="{{ order.comment|e }}" maxlength="255" class="form-control" />
+            </div>
+          </div>
+          <div class="row" style="margin-top: 15px;">
+            <div class="col-sm-4">
+              <label class="control-label">{{ entry_delivery_cost }}</label>
+              <input type="text" name="order[{{ order.order_id }}][delivery_cost]" value="{{ order.delivery_cost|e }}" class="form-control" />
+            </div>
+            <div class="col-sm-4">
+              <label class="control-label">{{ entry_delivery_vat_rate }}</label>
+              <input type="text" name="order[{{ order.order_id }}][delivery_vat_rate]" value="{{ order.delivery_vat_rate|e }}" class="form-control" />
+            </div>
+            <div class="col-sm-4">
+              <label class="control-label">{{ entry_delivery_vat_sum }}</label>
+              <input type="text" name="order[{{ order.order_id }}][delivery_vat_sum]" value="{{ order.delivery_vat_sum|e }}" class="form-control" />
+            </div>
+          </div>
+          <p class="help-block">{{ help_delivery_cost }}</p>
+          <div class="well well-sm" style="margin-top: 15px;">
+            <h4 style="margin-top: 0;">{{ text_seller_section }}</h4>
+            <div class="row">
+              <div class="col-sm-4">
+                <label class="control-label">{{ entry_seller_name }}</label>
+                <input type="text" name="order[{{ order.order_id }}][seller_name]" value="{{ order.seller_name|e }}" maxlength="255" class="form-control" />
+              </div>
+              <div class="col-sm-4">
+                <label class="control-label">{{ entry_seller_inn }}</label>
+                <input type="text" name="order[{{ order.order_id }}][seller_inn]" value="{{ order.seller_inn|e }}" maxlength="255" class="form-control" />
+              </div>
+              <div class="col-sm-4">
+                <label class="control-label">{{ entry_seller_phone }}</label>
+                <input type="text" name="order[{{ order.order_id }}][seller_phone]" value="{{ order.seller_phone|e }}" maxlength="255" class="form-control" />
+              </div>
+            </div>
+            <div class="row" style="margin-top: 10px;">
+              <div class="col-sm-8">
+                <label class="control-label">{{ entry_seller_address }}</label>
+                <input type="text" name="order[{{ order.order_id }}][seller_address]" value="{{ order.seller_address|e }}" maxlength="255" class="form-control" />
+              </div>
+              <div class="col-sm-4">
+                <label class="control-label">{{ entry_seller_ownership }}</label>
+                <input type="text" name="order[{{ order.order_id }}][seller_ownership]" value="{{ order.seller_ownership|e }}" maxlength="255" class="form-control" />
+              </div>
+            </div>
+            <p class="help-block" style="margin-bottom: 0;">{{ text_seller_help }}</p>
+          </div>
+          <div class="form-group">
+            <label class="control-label">{{ entry_pack_mode }}</label>
+            <select name="order[{{ order.order_id }}][pack_mode]" class="form-control sdek-v2-pack-mode">
+              <option value="single" selected="selected">{{ text_pack_single }}</option>
+              <option value="separate">{{ text_pack_separate }}</option>
+            </select>
+            <p class="help-block">{{ help_pack_mode }}</p>
+          </div>
+          <div class="sdek-v2-places-block">
+            <h4>{{ text_places }}</h4>
+            <table class="table table-bordered" id="places-{{ order.order_id }}">
+              <thead>
+                <tr>
+                  <td class="text-left">{{ column_place }}</td>
+                  <td class="text-left">{{ column_weight }}</td>
+                  <td class="text-left">{{ entry_length }}</td>
+                  <td class="text-left">{{ entry_width }}</td>
+                  <td class="text-left">{{ entry_height }}</td>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="text-left">1</td>
+                  <td><input type="text" name="order[{{ order.order_id }}][places][1][weight]" value="{{ order.weight }}" class="form-control" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][places][1][length]" value="" class="form-control" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][places][1][width]" value="" class="form-control" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][places][1][height]" value="" class="form-control" /></td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="5" class="text-right">
+                    <button type="button" onclick="removePlace({{ order.order_id }});" class="btn btn-danger btn-sm"><i class="fa fa-minus-circle"></i> {{ button_remove_place }}</button>
+                    <button type="button" onclick="addPlace({{ order.order_id }});" class="btn btn-primary btn-sm"><i class="fa fa-plus-circle"></i> {{ button_add_place }}</button>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-bordered">
+              <thead>
+                <tr>
+                  <td class="text-left">{{ column_product }}</td>
+                  <td class="text-left">{{ column_article }}</td>
+                  <td class="text-left">{{ column_item_comment }}</td>
+                  <td class="text-right">{{ column_quantity }}</td>
+                  <td class="text-left sdek-v2-place-cell">{{ column_place }}</td>
+                  <td class="text-left">{{ column_weight }}</td>
+                  <td class="text-left">{{ column_price }}</td>
+                  <td class="text-left">{{ column_payment }}</td>
+                  <td class="text-left">{{ column_vat_rate }}</td>
+                  <td class="text-left">{{ column_vat_sum }}</td>
+                  <td class="text-left sdek-v2-item-dims">{{ column_package_dims }}</td>
+                </tr>
+              </thead>
+              <tbody>
+                {% for product in order.products %}
+                <tr>
+                  <td class="text-left">{{ product.name|e }}</td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][ware_key]" value="{{ product.ware_key|e }}" class="form-control input-sm" style="width: 90px;" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][comment]" value="{{ product.comment|e }}" class="form-control input-sm" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][quantity]" value="{{ product.quantity }}" class="form-control input-sm" style="width: 55px;" /></td>
+                  <td class="text-left sdek-v2-place-cell">
+                    <select name="order[{{ order.order_id }}][assign][{{ product.order_product_id }}]" class="form-control place-select-{{ order.order_id }}">
+                      <option value="1">1</option>
+                    </select>
+                  </td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][weight]" value="{{ product.weight }}" class="form-control input-sm" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][price]" value="{{ product.price }}" class="form-control input-sm" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][payment]" value="{{ product.payment }}" class="form-control input-sm" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][vat_rate]" value="{{ product.vat_rate|e }}" class="form-control input-sm" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][vat_sum]" value="{{ product.vat_sum|e }}" class="form-control input-sm" /></td>
+                  <td class="sdek-v2-item-dims">
+                    <input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][length]" value="{{ product.length }}" class="form-control input-sm" style="width: 45px;" title="{{ entry_length }}" />
+                    <input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][width]" value="{{ product.width }}" class="form-control input-sm" style="width: 45px;" title="{{ entry_width }}" />
+                    <input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][height]" value="{{ product.height }}" class="form-control input-sm" style="width: 45px;" title="{{ entry_height }}" />
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="help-block">{{ help_item_prices }}</p>
           <h4>{{ text_services }}</h4>
           <div class="well well-sm">
             {% for service in services %}
@@ -149,5 +255,48 @@ function removePlace(order_id) {
 
   places_count[order_id] = n - 1;
 }
+
+function togglePackMode($select) {
+  var $panel = $select.closest('.sdek-v2-order');
+  var separate = $select.val() === 'separate';
+
+  $panel.find('.sdek-v2-places-block').toggle(!separate);
+  $panel.find('.sdek-v2-place-cell').toggle(!separate);
+  $panel.find('.sdek-v2-item-dims').toggle(separate);
+}
+
+$('select.sdek-v2-pack-mode').on('change', function() {
+  togglePackMode($(this));
+});
+
+$('select.sdek-v2-pack-mode').each(function() {
+  togglePackMode($(this));
+});
+
+$('input.sdek-v2-city-name').on('input', function() {
+  $(this).closest('.sdek-v2-order').find('input.sdek-v2-city-code').val('');
+});
+
+$('input.sdek-v2-city-name').autocomplete({
+  'source': function(request, response) {
+    $.ajax({
+      url: '{{ get_cities }}&filter_name=' + encodeURIComponent(request),
+      dataType: 'json',
+      success: function(json) {
+        response($.map(json, function(item) {
+          return {
+            label: item['name'],
+            value: item['code']
+          };
+        }));
+      }
+    });
+  },
+  'select': function(event, ui) {
+    $(this).val(ui.item.label);
+    $(this).closest('.sdek-v2-order').find('input.sdek-v2-city-code').val(ui.item.value);
+    return false;
+  }
+});
 </script>
 {{ footer }}

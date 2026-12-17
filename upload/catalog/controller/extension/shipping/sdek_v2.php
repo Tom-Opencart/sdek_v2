@@ -16,12 +16,66 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 	}
 
 	public function addCheckoutJs(&$route, &$data = null, &$output = null) {
-		if ($this->config->get($this->sdek->getPrefix() . '_status') && isset($this->request->get['route']) && in_array((string)$this->request->get['route'], $this->statics->get('checkouts'))) {
-			if ($this->config->get($this->sdek->getPrefix() . '_map_status')) {
-				$this->document->addScript($this->statics->get('map') . $this->config->get($this->sdek->getPrefix() . '_map_key'));
+		$prefix = $this->sdek->getPrefix();
+
+		if (!$this->config->get($prefix . '_status')) {
+			return;
+		}
+
+		$current_route = isset($this->request->get['route']) ? (string)$this->request->get['route'] : '';
+
+		if (!$this->isCheckoutRoute($current_route)) {
+			return;
+		}
+
+		if ($this->config->get($prefix . '_map_status')) {
+			$this->document->addScript($this->statics->get('map') . $this->config->get($prefix . '_map_key'));
+		}
+
+		$relative = 'catalog/view/javascript/' . $this->code . '/' . $this->code . '.js';
+		$absolute = DIR_APPLICATION . 'view/javascript/' . $this->code . '/' . $this->code . '.js';
+		$revision = is_file($absolute) ? filemtime($absolute) : $this->statics->get('version');
+
+		$this->document->addScript($relative . '?v=' . $revision);
+	}
+
+	protected function isCheckoutRoute($route) {
+		if ($route === '') {
+			return false;
+		}
+
+		foreach ((array)$this->statics->get('checkout_routes') as $pattern) {
+			if (preg_match($pattern, $route)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	public function shippingMethodDescription(&$route, &$data, &$output) {
+		if (!$this->config->get($this->sdek->getPrefix() . '_status') || empty($data['shipping_methods']) || !is_array($data['shipping_methods'])) {
+			return;
+		}
+
+		foreach ($data['shipping_methods'] as $method) {
+			if (empty($method['quote']) || !is_array($method['quote'])) {
+				continue;
 			}
 
-			$this->document->addScript('catalog/view/javascript/' . $this->code . '/' . $this->code . '.js');
+			foreach ($method['quote'] as $quote) {
+				if (empty($quote['description']) || empty($quote['code']) || strpos($quote['code'], $this->code . '.') !== 0) {
+					continue;
+				}
+
+				$needle = $quote['title'] . ' - ' . $quote['text'] . '</label>';
+
+				if (strpos($output, $needle) !== false) {
+					$replace = $quote['title'] . ' - ' . $quote['text'] . '<br /><small>' . $quote['description'] . '</small></label>';
+
+					$output = str_replace($needle, $replace, $output);
+				}
+			}
 		}
 	}
 
@@ -59,56 +113,68 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 	}
 
 	public function setPickupId() {
-		if (isset($this->request->post['id']) && isset($this->request->post['type'])) {
-			if (isset($this->request->get['token'])) {
-				if (version_compare(VERSION, '2.3', '>=')){
-					$this->db->query("DELETE FROM `" . DB_PREFIX . "api_session` WHERE TIMESTAMPADD(HOUR, 1, date_modified) < NOW()");
-
-					$query = $this->db->query("SELECT DISTINCT * FROM `" . DB_PREFIX . "api` `a` LEFT JOIN `" . DB_PREFIX . "api_session` `as` ON (a.api_id = as.api_id) LEFT JOIN " . DB_PREFIX . "api_ip `ai` ON (as.api_id = ai.api_id) WHERE a.status = '1' AND as.token = '" . $this->db->escape($this->request->get['token']) . "' AND ai.ip = '" . $this->db->escape($this->request->server['REMOTE_ADDR']) . "'");
-
-					if ($query->num_rows) {
-						$this->session->start('api', $query->row['session_id']);
-
-						$this->db->query("UPDATE `" . DB_PREFIX . "api_session` SET date_modified = NOW() WHERE api_session_id = '" . (int)$query->row['api_session_id'] . "'");
-					}
-				} elseif (version_compare(VERSION, '2.2', '>=') && version_compare(VERSION, '2.3', '<')){
-					$this->db->query("DELETE FROM `" . DB_PREFIX . "api_session` WHERE TIMESTAMPADD(HOUR, 1, date_modified) < NOW()");
-
-					$query = $this->db->query("SELECT DISTINCT * FROM `" . DB_PREFIX . "api` `a` LEFT JOIN `" . DB_PREFIX . "api_session` `as` ON (a.api_id = as.api_id) LEFT JOIN " . DB_PREFIX . "api_ip `ai` ON (as.api_id = ai.api_id) WHERE a.status = '1' AND as.token = '" . $this->db->escape($this->request->get['token']) . "' AND ai.ip = '" . $this->db->escape($this->request->server['REMOTE_ADDR']) . "'");
-
-					if ($query->num_rows) {
-						$this->session->start($query->row['session_id'], $query->row['session_name']);
-
-						$this->db->query("UPDATE `" . DB_PREFIX . "api_session` SET date_modified = NOW() WHERE api_session_id = '" . (int)$query->row['api_session_id'] . "'");
-					}
-				} else {
-					$this->db->query("DELETE FROM `" . DB_PREFIX . "api_session` WHERE TIMESTAMPADD(HOUR, 1, date_modified) < NOW()");
-
-					$query = $this->db->query("SELECT DISTINCT * FROM `" . DB_PREFIX . "api` `a` LEFT JOIN `" . DB_PREFIX . "api_session` `as` ON (a.api_id = as.api_id) LEFT JOIN " . DB_PREFIX . "api_ip `ai` ON (as.api_id = ai.api_id) WHERE a.status = '1' AND as.token = '" . $this->db->escape($this->request->get['token']) . "' AND ai.ip = '" . $this->db->escape($this->request->server['REMOTE_ADDR']) . "'");
-
-					if ($query->num_rows) {
-						$this->session = new Session($query->row['session_id'], $query->row['session_name']);
-						$this->registry->set('session', $this->session);
-
-						$this->db->query("UPDATE `" . DB_PREFIX . "api_session` SET date_modified = NOW() WHERE api_session_id = '" . $query->row['api_session_id'] . "'");
-					}
-				}
-			}
-
-			if (isset($this->request->get['api_token'])) {
-				$this->db->query("DELETE FROM `" . DB_PREFIX . "api_session` WHERE TIMESTAMPADD(HOUR, 1, date_modified) < NOW()");
-
-				$api_query = $this->db->query("SELECT DISTINCT * FROM `" . DB_PREFIX . "api` `a` LEFT JOIN `" . DB_PREFIX . "api_session` `as` ON (a.api_id = as.api_id) LEFT JOIN " . DB_PREFIX . "api_ip `ai` ON (a.api_id = ai.api_id) WHERE a.status = '1' AND `as`.`session_id` = '" . $this->db->escape($this->request->get['api_token']) . "' AND ai.ip = '" . $this->db->escape($this->request->server['REMOTE_ADDR']) . "'");
-
-				if ($api_query->num_rows) {
-					$this->session->start($this->request->get['api_token']);
-
-					$this->db->query("UPDATE `" . DB_PREFIX . "api_session` SET `date_modified` = NOW() WHERE `api_session_id` = '" . (int)$api_query->row['api_session_id'] . "'");
-				}
-			}
-
-			$this->session->data[$this->code][$this->request->post['type']] = $this->request->post['id'];
+		if (!isset($this->request->post['id']) || !isset($this->request->post['type'])) {
+			return;
 		}
+
+		$this->resumeApiSession();
+
+		$type = (string)$this->request->post['type'];
+
+		$this->session->data[$this->code][$type] = $this->request->post['id'];
+	}
+
+	protected function resumeApiSession() {
+		$legacy_token = isset($this->request->get['token']) ? (string)$this->request->get['token'] : '';
+		$api_token = isset($this->request->get['api_token']) ? (string)$this->request->get['api_token'] : '';
+
+		if ($legacy_token === '' && $api_token === '') {
+			return;
+		}
+
+		$client_ip = isset($this->request->server['REMOTE_ADDR']) ? (string)$this->request->server['REMOTE_ADDR'] : '';
+
+		$this->db->query("DELETE FROM `" . DB_PREFIX . "api_session` WHERE date_modified < DATE_SUB(NOW(), INTERVAL 1 HOUR)");
+
+		if ($api_token !== '') {
+			$session = $this->findApiSession('session_id', $api_token, $client_ip);
+
+			if ($session) {
+				$this->session->start($api_token);
+				$this->markApiSession($session['api_session_id']);
+			}
+
+			return;
+		}
+
+		$session = $this->findApiSession('token', $legacy_token, $client_ip);
+
+		if (!$session) {
+			return;
+		}
+
+		if (version_compare(VERSION, '2.3', '>=')) {
+			$this->session->start('api', $session['session_id']);
+		} elseif (version_compare(VERSION, '2.2', '>=')) {
+			$this->session->start($session['session_id'], $session['session_name']);
+		} else {
+			$this->session = new \Session($session['session_id'], $session['session_name']);
+			$this->registry->set('session', $this->session);
+		}
+
+		$this->markApiSession($session['api_session_id']);
+	}
+
+	protected function findApiSession($token_field, $token, $client_ip) {
+		$field = $token_field === 'token' ? 's.token' : 's.session_id';
+
+		$query = $this->db->query("SELECT s.api_session_id, s.session_id, s.session_name FROM `" . DB_PREFIX . "api_session` s INNER JOIN `" . DB_PREFIX . "api` a ON a.api_id = s.api_id INNER JOIN `" . DB_PREFIX . "api_ip` i ON i.api_id = a.api_id WHERE a.status = '1' AND " . $field . " = '" . $this->db->escape($token) . "' AND i.ip = '" . $this->db->escape($client_ip) . "' LIMIT 1");
+
+		return $query->num_rows ? $query->row : null;
+	}
+
+	protected function markApiSession($api_session_id) {
+		$this->db->query("UPDATE `" . DB_PREFIX . "api_session` SET date_modified = NOW() WHERE api_session_id = '" . (int)$api_session_id . "'");
 	}
 
 	public function getMap() {
@@ -157,19 +223,40 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 				$id = $point['code'];
 				$title = '<i class="fa fa-' . $icon . '" aria-hidden="true"></i> ' . $point['address'] . ' <span class="label label-default">' . $id . '</span>';
 
-				$hintContent = $title;
-				$balloonContentHeader = $title;
-				$balloonContentBody = '<a class="btn btn-primary btn-block sdek_set_point" onclick="' . $this->code . '_set_pickup_id(\'' . $id . '\', \'' . $type . '\');">' . $this->language->get('text_choose_pickup') . '</a>';
-				$balloonContentBody .= '<i class="fa fa-map-marker fa-fw" style="color: green;"></i> ' . $point['address'];
-				$balloonContentBody .= $point['number'] == '' ? '' : '<br><i class="fa fa-phone fa-fw" style="color: green;"></i> ' . $point['number'];
-				$balloonContentBody .= $point['work_time'] == '' ? '' : '<br><i class="fa fa-clock-o fa-fw" style="color: green;"></i>' . $point['work_time'];
-				$balloonContentBody .= '<br>' . ($point['allowed_cod'] ? '<i class="fa fa-rub fa-fw" style="color: green;"></i> ' . $this->language->get('text_cod') : '<i class="fa fa-money fa-fw" style="color: red;"></i> ' . $this->language->get('text_cod_no'));
-				$balloonContentBody .= '<br>' . ($point['have_cash'] ? '<i class="fa fa-money fa-fw" style="color: green;"></i> ' . $this->language->get('text_pay') : '<i class="fa fa-money fa-fw" style="color: red;"></i> ' . $this->language->get('text_pay_no'));
-				$balloonContentBody .= '<br>' . ($point['have_cashless'] ? '<i class="fa fa-credit-card fa-fw" style="color: green;"></i> ' . $this->language->get('text_card') : '<i class="fa fa-credit-card fa-fw" style="color: red;"></i> ' . $this->language->get('text_card_no'));
-				$balloonContentBody .= '<br>' . ($point['is_dressing_room'] ? '<i class="fa fa-female fa-fw" style="color: green;"></i> ' . $this->language->get('text_dressing_room') : '<i class="fa fa-credit-card fa-fw" style="color: red;"></i> ' . $this->language->get('text_dressing_room_no'));
-				$balloonContentBody .= $point['nearest_metro_station'] == '' ? '' : '<br><i class="fa fa-subway fa-fw" style="color: green;"></i> ' . $point['nearest_metro_station'];
-				$balloonContentBody .= $point['nearest_station'] == '' ? '' : '<br><i class="fa fa-bus fa-fw" style="color: green;"></i> ' . $point['nearest_station'];
-				$balloonContentBody .= $point['address_comment'] == '' ? '' : '<br><i class="fa fa-map-o fa-fw" style="color: green;"></i> ' . $point['address_comment'];
+				$link = '<a class="btn btn-primary btn-block sdek_set_point" onclick="' . $this->code . '_set_pickup_id(\'' . $id . '\', \'' . $type . '\');">' . $this->language->get('text_choose_pickup') . '</a>';
+				$address_line = '<i class="fa fa-map-marker fa-fw" style="color: green;"></i> ' . $point['address'];
+				$details = [];
+
+				if (!empty($point['number'])) {
+					$details[] = '<i class="fa fa-phone fa-fw" style="color: green;"></i> ' . $point['number'];
+				}
+
+				if (!empty($point['work_time'])) {
+					$details[] = '<i class="fa fa-clock-o fa-fw" style="color: green;"></i>' . $point['work_time'];
+				}
+
+				$details[] = $this->getPointFlag('rub', $point['allowed_cod'], $this->language->get('text_cod'), $this->language->get('text_cod_no'));
+				$details[] = $this->getPointFlag('money', $point['have_cash'], $this->language->get('text_pay'), $this->language->get('text_pay_no'));
+				$details[] = $this->getPointFlag('credit-card', $point['have_cashless'], $this->language->get('text_card'), $this->language->get('text_card_no'));
+				$details[] = $point['is_dressing_room']
+					? '<i class="fa fa-female fa-fw" style="color: green;"></i> ' . $this->language->get('text_dressing_room')
+					: '<i class="fa fa-credit-card fa-fw" style="color: red;"></i> ' . $this->language->get('text_dressing_room_no');
+
+				if (!empty($point['nearest_metro_station'])) {
+					$details[] = '<i class="fa fa-subway fa-fw" style="color: green;"></i> ' . $point['nearest_metro_station'];
+				}
+
+				if (!empty($point['nearest_station'])) {
+					$details[] = '<i class="fa fa-bus fa-fw" style="color: green;"></i> ' . $point['nearest_station'];
+				}
+
+				if (!empty($point['address_comment'])) {
+					$details[] = '<i class="fa fa-map-o fa-fw" style="color: green;"></i> ' . $point['address_comment'];
+				}
+
+				$balloonContentBody = $link . $address_line . '<br>' . implode('<br>', $details);
+
+				$selected = isset($this->session->data[$this->code][$type]) ? $this->session->data[$this->code][$type] : '';
 
 				$map['data']['features'][] = [
 					'type'     => 'Feature',
@@ -182,12 +269,12 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 						]
 					],
 					'properties' => [
-						'hintContent'          => $hintContent,
-						'balloonContentHeader' => $balloonContentHeader,
+						'hintContent'          => $title,
+						'balloonContentHeader' => $title,
 						'balloonContentBody'   => $balloonContentBody,
 					],
 					'options' => [
-						'preset' => $point['code'] == $this->session->data[$this->code][$type] ? 'islands#darkgreenDotIcon' : 'islands#darkgreenIcon',
+						'preset' => $point['code'] == $selected ? 'islands#darkgreenDotIcon' : 'islands#darkgreenIcon',
 					],
 					'params' => [
 						'code' => $type,
@@ -204,6 +291,12 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			$this->response->addHeader('Content-Type: application/json');
 			$this->response->setOutput(json_encode($map));
 		}
+	}
+
+	protected function getPointFlag($icon, $enabled, $enabled_text, $disabled_text) {
+		$color = $enabled ? 'green' : 'red';
+
+		return '<i class="fa fa-' . $icon . ' fa-fw" style="color: ' . $color . ';"></i> ' . ($enabled ? $enabled_text : $disabled_text);
 	}
 
 	protected function syncExportOrder($order_id, $shipping_code) {
