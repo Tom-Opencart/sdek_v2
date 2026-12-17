@@ -691,7 +691,7 @@
                     </li>
                   {% set stop_row = stop_row + 1 %}
                   {% endfor %}
-                  <li id="stop-add"><a href="#" onclick="addStop(); return false;" class="text-success"><i class="fa fa-plus-circle"></i> {{ button_add }}</a></li>
+                  <li id="stop-add"><button type="button" onclick="addStop();" class="btn btn-primary btn-sm"><i class="fa fa-plus-circle"></i> {{ button_add }}</button></li>
                 </ul>
                 <hr />
                 <div class="tab-content">
@@ -831,7 +831,7 @@
                     </li>
                   {% set cost_row = cost_row + 1 %}
                   {% endfor %}
-                  <li id="cost-add"><a href="#" onclick="addCost(); return false;" class="text-success"><i class="fa fa-plus-circle"></i> {{ button_add }}</a></li>
+                  <li id="cost-add"><button type="button" onclick="addCost();" class="btn btn-primary btn-sm"><i class="fa fa-plus-circle"></i> {{ button_add }}</button></li>
                 </ul>
                 <hr />
                 <div class="tab-content">

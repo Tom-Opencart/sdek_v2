@@ -1,5 +1,10 @@
 {{ header }}{{ column_left }}
-<div id="content">
+<div id="content" class="sdek-v2-order">
+<style>
+.sdek-v2-order .panel-heading { overflow: hidden; }
+.sdek-v2-order .form-inline .form-control,
+.sdek-v2-order .form-inline .btn { margin-bottom: 5px; }
+</style>
   <div class="page-header">
     <div class="container-fluid">
       <div class="pull-right">
@@ -62,7 +67,7 @@
           </div>
           <h3 class="panel-title"><i class="fa fa-truck"></i> {{ heading_title_order }}</h3>
         </div>
-        <div class="table-responsive">
+        <div class="table-responsive" style="width: 100%;">
           <table class="table table-bordered table-hover">
             <thead>
               <tr>
@@ -92,7 +97,7 @@
                 <td class="text-left">{{ order.point }}</td>
                 <td class="text-left">{{ order.cdek_number ? order.cdek_number : order.uuid }}</td>
                 <td class="text-left">{% if order.uuid %}{{ order.status_name ? order.status_name : order.status }}{% else %}{{ text_not_exported }}{% endif %}</td>
-                <td class="text-right">
+                <td class="text-right" style="white-space: nowrap;">
                   <a href="{{ order.edit }}" class="btn btn-sm btn-default" title="{{ button_edit }}"><i class="fa fa-pencil"></i></a>
                   {% if order.uuid %}
                   <a href="{{ order.update }}" class="btn btn-sm btn-default" title="{{ button_update_status }}"><i class="fa fa-refresh"></i></a>

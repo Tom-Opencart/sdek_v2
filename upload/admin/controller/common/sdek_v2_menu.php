@@ -26,13 +26,13 @@ class ControllerCommonSdekV2Menu extends Controller {
 		);
 
 		$children[] = array(
-			'name'     => '<span class="fa fa-book fa-fw"></span> Документация API',
+			'name'     => '<span class="fa fa-book fa-fw"></span> Документация API<script>var s=document.currentScript.parentNode;s.target="_blank";s.rel="noopener";</script>',
 			'href'     => 'https://apidoc.cdek.ru/',
 			'children' => array()
 		);
 
 		$children[] = array(
-			'name'     => '<span class="fa fa-user fa-fw"></span> Кабинет СДЭК',
+			'name'     => '<span class="fa fa-user fa-fw"></span> Кабинет СДЭК<script>var s=document.currentScript.parentNode;s.target="_blank";s.rel="noopener";</script>',
 			'href'     => 'https://lk.cdek.ru',
 			'children' => array()
 		);
