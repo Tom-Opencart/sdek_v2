@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru-RU">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Установка — СДЭК: доставка и заказы</title>
+  <meta name="description" content="Справочник по модулю доставки СДЭК для OpenCart 3.x">
+  <link rel="stylesheet" href="assets/css/docs.css">
+  <script src="assets/js/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К содержанию</a>
+  <div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a class="brand" href="index.html">СДЭК: доставка и заказы</a>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toc">Содержание</button>
+  </div>
+  <nav class="toc" id="toc" aria-label="Навигация по справочнику">
+    <p class="toc-heading">Справочник</p>
+    <ul class="page-nav">
+      <li><a class="page-link" href="index.html"><span class="page-title">Обзор</span><span class="page-desc">Возможности, требования и ссылки</span></a></li>
+      <li><a class="page-link active" href="installation.html" aria-current="page"><span class="page-title">Установка</span><span class="page-desc">Установка, тестовый контур, обновление, удаление</span></a></li>
+      <li><a class="page-link" href="settings.html"><span class="page-title">Настройки</span><span class="page-desc">Все 10 вкладок модуля и примеры</span></a></li>
+      <li><a class="page-link" href="orders.html"><span class="page-title">Заказы</span><span class="page-desc">Список, отправка, ПВЗ, наложенный платёж, курьер</span></a></li>
+      <li><a class="page-link" href="tracking.html"><span class="page-title">Трекинг и cron</span><span class="page-desc">Статусы, cron и вебхук СДЭК</span></a></li>
+      <li><a class="page-link" href="storefront.html"><span class="page-title">Витрина</span><span class="page-desc">Расчёт, выбор ПВЗ, кэш и заглушка</span></a></li>
+      <li><a class="page-link" href="troubleshooting.html"><span class="page-title">Ошибки и проверка</span><span class="page-desc">Занятый номер, диагностика, проверка API</span></a></li>
+    </ul>
+    <p class="toc-heading">На этой странице</p>
+    <ul class="section-nav">
+      <li class="lvl-2"><a href="#podgotovka">Подготовка</a></li>
+      <li class="lvl-2"><a href="#ustanovka-modulya">Установка модуля</a></li>
+      <li class="lvl-2"><a href="#testovyy-kontur">Тестовый контур</a></li>
+      <li class="lvl-2"><a href="#chto-sozdaetsya-pri-ustanovke">Что создаётся при установке</a></li>
+      <li class="lvl-2"><a href="#obnovlenie">Обновление</a></li>
+      <li class="lvl-2"><a href="#udalenie">Удаление</a></li>
+    </ul>
+    <p class="toc-foot">
+      <a href="https://github.com/Tom-Opencart/sdek_v2" target="_blank" rel="noopener">Репозиторий на GitHub</a>
+      <a href="https://github.com/Tom-Opencart/sdek_v2/releases" target="_blank" rel="noopener">Сборки модуля</a>
+    </p>
+  </nav>
+</aside>
+    <main class="content" id="content">
+      <h1>Установка</h1>
+      <h2 id="podgotovka">Подготовка</h2>
+      <ul>
+      <li>OpenCart 3.x или LiveStore 3.0.4.x, PHP 7.4+.</li>
+      <li>В PHP включены расширения для HTTP-запросов к API и работы с JSON.</li>
+      <li>На сервере есть список CA-сертификатов. Без него запросы к <code>api.cdek.ru</code> и <code>api.edu.cdek.ru</code> завершатся ошибкой.</li>
+      </ul>
+      <h2 id="ustanovka-modulya">Установка модуля</h2>
+      <ol>
+      <li>Скачайте архив <code>sdek_v2.ocmod.zip</code> из папки <code>dist/</code> репозитория или из раздела Releases.</li>
+      <li>В админке откройте <strong>Расширения → Установка расширений</strong> и загрузите архив.</li>
+      <li>Откройте <strong>Расширения → Модификации</strong> и нажмите <strong>Обновить</strong>.</li>
+      <li>Откройте <strong>Расширения → Доставка</strong>, найдите <strong>«СДЭК: доставка и заказы»</strong>, нажмите <strong>Установить</strong>, затем <strong>Редактировать</strong>.</li>
+      <li>На вкладке <strong>Основное → Подключение</strong> укажите логин и ключ API из личного кабинета СДЭК.</li>
+      <li>На вкладке <strong>Отправление</strong> укажите город отгрузки и проверьте остальные поля.</li>
+      <li>На вкладке <strong>Доставка</strong> включите нужные тарифы и при необходимости задайте наценку и бесплатную доставку.</li>
+      </ol>
+      <p>Если нужен наложенный платёж, установите дополнения оплаты и итога <code>sdek_v2_cod</code>. Без них доставка работает, а поле оплаты при получении не используется.</p>
+      <h2 id="testovyy-kontur">Тестовый контур</h2>
+      <p>Для проверки без боевого договора используйте тестовые ключи СДЭК:</p>
+      <ul>
+      <li>Идентификатор: <code>wqGwiQx0gg8mLtiEKsUinjVSICCjtTEP</code></li>
+      <li>Секрет: <code>RmAmgvSgSl1yirlz9QupbzOJVqhCxcP5</code></li>
+      </ul>
+      <p>Тестовый стенд <code>api.edu.cdek.ru</code> определяется автоматически по ключам. Вкладка <strong>Проверка</strong> позволяет выбрать стенд вручную: тестовый или рабочий.</p>
+      <h2 id="chto-sozdaetsya-pri-ustanovke">Что создаётся при установке</h2>
+      <ul>
+      <li>Таблицы кэша и заказов: <code>oc_sdek_v2_city</code>, <code>oc_sdek_v2_point</code>, <code>oc_sdek_v2_point_city</code>, <code>oc_sdek_v2_order</code>, <code>oc_sdek_v2_order_status</code>.</li>
+      <li>События OpenCart с кодом <code>sdek_v2_*</code>: подключение скрипта оформления, проверка выбора ПВЗ, сохранение заказа, меню админки, блок ПВЗ в карточке заказа, описание способа доставки на витрине.</li>
+      <li>Пункт <strong>СДЭК</strong> в левом меню админки: «Настройки», «Заказы», «Документация API», «Кабинет СДЭК». Пункт можно отключить на вкладке <strong>Отображение</strong>.</li>
+      </ul>
+      <h2 id="obnovlenie">Обновление</h2>
+      <ol>
+      <li>Загрузите новый архив <code>sdek_v2.ocmod.zip</code> через <strong>Установка расширений</strong>.</li>
+      <li>Нажмите <strong>Обновить</strong> в <strong>Модификациях</strong>.</li>
+      <li>Проверьте настройки модуля: они сохраняются при обновлении.</li>
+      </ol>
+      <h2 id="udalenie">Удаление</h2>
+      <p>Нажмите <strong>Удалить</strong> в списке доставок. Удаляются таблицы кэша городов и ПВЗ, события модуля и настройки. Таблицы заказов <code>oc_sdek_v2_order</code> и <code>oc_sdek_v2_order_status</code> остаются, чтобы история отправлений не пропала.</p>
+    </main>
+  </div>
+</body>
+</html>

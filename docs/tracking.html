@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru-RU">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Трекинг и cron — СДЭК: доставка и заказы</title>
+  <meta name="description" content="Справочник по модулю доставки СДЭК для OpenCart 3.x">
+  <link rel="stylesheet" href="assets/css/docs.css">
+  <script src="assets/js/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К содержанию</a>
+  <div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a class="brand" href="index.html">СДЭК: доставка и заказы</a>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toc">Содержание</button>
+  </div>
+  <nav class="toc" id="toc" aria-label="Навигация по справочнику">
+    <p class="toc-heading">Справочник</p>
+    <ul class="page-nav">
+      <li><a class="page-link" href="index.html"><span class="page-title">Обзор</span><span class="page-desc">Возможности, требования и ссылки</span></a></li>
+      <li><a class="page-link" href="installation.html"><span class="page-title">Установка</span><span class="page-desc">Установка, тестовый контур, обновление, удаление</span></a></li>
+      <li><a class="page-link" href="settings.html"><span class="page-title">Настройки</span><span class="page-desc">Все 10 вкладок модуля и примеры</span></a></li>
+      <li><a class="page-link" href="orders.html"><span class="page-title">Заказы</span><span class="page-desc">Список, отправка, ПВЗ, наложенный платёж, курьер</span></a></li>
+      <li><a class="page-link active" href="tracking.html" aria-current="page"><span class="page-title">Трекинг и cron</span><span class="page-desc">Статусы, cron и вебхук СДЭК</span></a></li>
+      <li><a class="page-link" href="storefront.html"><span class="page-title">Витрина</span><span class="page-desc">Расчёт, выбор ПВЗ, кэш и заглушка</span></a></li>
+      <li><a class="page-link" href="troubleshooting.html"><span class="page-title">Ошибки и проверка</span><span class="page-desc">Занятый номер, диагностика, проверка API</span></a></li>
+    </ul>
+    <p class="toc-heading">На этой странице</p>
+    <ul class="section-nav">
+      <li class="lvl-2"><a href="#sootvetstvie-statusov">Соответствие статусов</a></li>
+      <li class="lvl-2"><a href="#obnovlenie-statusov-po-cron">Обновление статусов по cron</a></li>
+      <li class="lvl-2"><a href="#obnovlenie-punktov-vydachi-po-cron">Обновление пунктов выдачи по cron</a></li>
+      <li class="lvl-2"><a href="#vebhuk-sdek">Вебхук СДЭК</a></li>
+      <li class="lvl-2"><a href="#ruchnoe-obnovlenie">Ручное обновление</a></li>
+    </ul>
+    <p class="toc-foot">
+      <a href="https://github.com/Tom-Opencart/sdek_v2" target="_blank" rel="noopener">Репозиторий на GitHub</a>
+      <a href="https://github.com/Tom-Opencart/sdek_v2/releases" target="_blank" rel="noopener">Сборки модуля</a>
+    </p>
+  </nav>
+</aside>
+    <main class="content" id="content">
+      <h1>Трекинг и cron</h1>
+      <h2 id="sootvetstvie-statusov">Соответствие статусов</h2>
+      <p>На вкладке <strong>Трекинг</strong> настройте таблицу: статус СДЭК → статус заказа магазина. Для каждой строки можно включить уведомление покупателя и задать комментарий к истории заказа.</p>
+      <p>В комментарии доступны подстановки:</p>
+      <ul>
+      <li><code>{order_id}</code> — номер заказа;</li>
+      <li><code>{cdek_number}</code> — номер заказа СДЭК;</li>
+      <li><code>{status}</code> — название статуса СДЭК;</li>
+      <li><code>{city}</code> — город статуса;</li>
+      <li><code>{date}</code> — дата статуса.</li>
+      </ul>
+      <p>Когда заказ получает статус СДЭК, ему ставится выбранный статус магазина. Один статус СДЭК применяется один раз.</p>
+      <h2 id="obnovlenie-statusov-po-cron">Обновление статусов по cron</h2>
+      <ol>
+      <li>На вкладке <strong>Трекинг → Cron</strong> выберите статусы заказов, которые нужно отслеживать.</li>
+      <li>Укажите, за сколько дней отслеживать заказы (по умолчанию 30).</li>
+      <li>Сохраните настройки.</li>
+      <li>Скопируйте адрес <strong>«Адрес отслеживания статусов»</strong> и добавьте его в cron магазина. Рекомендуемый запуск — раз в 15–30 минут.</li>
+      </ol>
+      <p>Адрес имеет вид:</p>
+      <pre><code>https://ваш-сайт/index.php?route=extension/shipping/sdek_v2/trackOrderStatus&amp;cron_key=КЛЮЧ
+      </code></pre>
+      <p>Ключ безопасности можно перегенерировать кнопкой с иконкой обновления. После смены ключа адрес меняется, и cron нужно обновить.</p>
+      <p>За один запуск модуль проверяет не более 100 заказов и соблюдает интервал опроса статусов. Ответ вида <code>OK N</code> означает, что обработано N заказов.</p>
+      <h2 id="obnovlenie-punktov-vydachi-po-cron">Обновление пунктов выдачи по cron</h2>
+      <p>Кнопка и адрес <strong>«Адрес обновления пунктов выдачи»</strong> обновляют список ПВЗ и постаматов в кэше:</p>
+      <pre><code>https://ваш-сайт/index.php?route=extension/shipping/sdek_v2/refreshPoints&amp;cron_key=КЛЮЧ
+      </code></pre>
+      <p>Обычно хватает ленивого кэша, но этот адрес полезен, если нужно обновлять пункты по расписанию.</p>
+      <h2 id="vebhuk-sdek">Вебхук СДЭК</h2>
+      <p>В разделе Cron есть поле <strong>«Адрес вебхука СДЭК»</strong> и кнопка <strong>«Подписаться на вебхук»</strong>. Она создаёт подписку СДЭК на событие <code>ORDER_STATUS</code>.</p>
+      <p>Условия:</p>
+      <ul>
+      <li>настройки сохранены, чтобы существовал ключ безопасности;</li>
+      <li>адрес магазина доступен СДЭК по HTTPS.</li>
+      </ul>
+      <p>Вебхук работает без cron, но cron остаётся запасным вариантом: он сам опрашивает статусы заказов.</p>
+      <h2 id="ruchnoe-obnovlenie">Ручное обновление</h2>
+      <p>Кнопка <strong>«Обновить статусы»</strong> на странице заказов модуля запускает проверку выбранных заказов сразу. Кнопка обновления у строки заказа обновляет статус одного заказа.</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru-RU">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Витрина — СДЭК: доставка и заказы</title>
+  <meta name="description" content="Справочник по модулю доставки СДЭК для OpenCart 3.x">
+  <link rel="stylesheet" href="assets/css/docs.css">
+  <script src="assets/js/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К содержанию</a>
+  <div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a class="brand" href="index.html">СДЭК: доставка и заказы</a>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toc">Содержание</button>
+  </div>
+  <nav class="toc" id="toc" aria-label="Навигация по справочнику">
+    <p class="toc-heading">Справочник</p>
+    <ul class="page-nav">
+      <li><a class="page-link" href="index.html"><span class="page-title">Обзор</span><span class="page-desc">Возможности, требования и ссылки</span></a></li>
+      <li><a class="page-link" href="installation.html"><span class="page-title">Установка</span><span class="page-desc">Установка, тестовый контур, обновление, удаление</span></a></li>
+      <li><a class="page-link" href="settings.html"><span class="page-title">Настройки</span><span class="page-desc">Все 10 вкладок модуля и примеры</span></a></li>
+      <li><a class="page-link" href="orders.html"><span class="page-title">Заказы</span><span class="page-desc">Список, отправка, ПВЗ, наложенный платёж, курьер</span></a></li>
+      <li><a class="page-link" href="tracking.html"><span class="page-title">Трекинг и cron</span><span class="page-desc">Статусы, cron и вебхук СДЭК</span></a></li>
+      <li><a class="page-link active" href="storefront.html" aria-current="page"><span class="page-title">Витрина</span><span class="page-desc">Расчёт, выбор ПВЗ, кэш и заглушка</span></a></li>
+      <li><a class="page-link" href="troubleshooting.html"><span class="page-title">Ошибки и проверка</span><span class="page-desc">Занятый номер, диагностика, проверка API</span></a></li>
+    </ul>
+    <p class="toc-heading">На этой странице</p>
+    <ul class="section-nav">
+      <li class="lvl-2"><a href="#raschet-dostavki">Расчёт доставки</a></li>
+      <li class="lvl-2"><a href="#vybor-pvz-i-karta">Выбор ПВЗ и карта</a></li>
+      <li class="lvl-2"><a href="#gorod-pokupatelya">Город покупателя</a></li>
+      <li class="lvl-2"><a href="#kesh-gorodov-i-pvz">Кэш городов и ПВЗ</a></li>
+      <li class="lvl-2"><a href="#zaglushka-dostavka-nevozmozhna">Заглушка «доставка невозможна»</a></li>
+      <li class="lvl-2"><a href="#ogranicheniya-i-pravila">Ограничения и правила</a></li>
+      <li class="lvl-2"><a href="#simple">Simple</a></li>
+    </ul>
+    <p class="toc-foot">
+      <a href="https://github.com/Tom-Opencart/sdek_v2" target="_blank" rel="noopener">Репозиторий на GitHub</a>
+      <a href="https://github.com/Tom-Opencart/sdek_v2/releases" target="_blank" rel="noopener">Сборки модуля</a>
+    </p>
+  </nav>
+</aside>
+    <main class="content" id="content">
+      <h1>Витрина</h1>
+      <h2 id="raschet-dostavki">Расчёт доставки</h2>
+      <p>Модуль запрашивает тарифы СДЭК по городу отправки и городу покупателя, весу и габаритам заказа. В списке показываются только включённые тарифы.</p>
+      <p>Порядок расчёта стоимости:</p>
+      <ol>
+      <li>Стоимость тарифа от СДЭК.</li>
+      <li>Наценка или скидка из вкладки <strong>Доставка → Цена доставки</strong> (отдельно для ПВЗ и постаматов, отдельно для курьера).</li>
+      <li>Бесплатная доставка от суммы товаров в корзине (если порог задан).</li>
+      <li>Правила цены из вкладки <strong>Правила → Правила цены</strong>: они меняют стоимость после наценок и бесплатной доставки.</li>
+      <li>Ограничения из вкладки <strong>Правила → Ограничения</strong>: правило может скрыть тариф или, наоборот, показывать его только при выполнении условий.</li>
+      </ol>
+      <p>Также учитываются запас к сроку доставки, планируемая дата отправки, округление, фильтр по магазинам, минимальный и максимальный вес и сумма заказа.</p>
+      <p>Товары с отключённой доставкой не участвуют в расчёте. Если у товара не заполнены вес или габариты, используются резервные значения из вкладки <strong>Расчёт и упаковка</strong>.</p>
+      <h2 id="vybor-pvz-i-karta">Выбор ПВЗ и карта</h2>
+      <p>Для тарифов в ПВЗ и постамат покупатель выбирает пункт выдачи:</p>
+      <ul>
+      <li>выпадающим списком по городу;</li>
+      <li>или на Яндекс Карте (кнопка открытия карты в способе доставки).</li>
+      </ul>
+      <p>После выбора показываются название и цена способа доставки, а под ними — кнопка выбора и адрес ПВЗ. Для карты нужен API-ключ Яндекс Карт на вкладке <strong>Карта</strong>. Без ключа карта работает в ограниченном режиме, а список пунктов остаётся доступным.</p>
+      <p>При оформлении заказа модуль проверяет, что для тарифа в ПВЗ или постамат пункт выбран. Если пункт не выбран, показывается сообщение «выберите пункт выдачи», и заказ не создаётся. Проверка работает в стандартном оформлении и, если установлен Simple, на странице Simple.</p>
+      <h2 id="gorod-pokupatelya">Город покупателя</h2>
+      <p>Город определяется по адресу доставки. Если в базе есть одноимённые города из разных регионов, включите <strong>«Учитывать регион при определении города»</strong> в настройках. Регион и страна магазина ограничивают подсказки города.</p>
+      <p>Если город не найден или API недоступен, способы доставки не показываются или показывается заглушка, без ошибок PHP.</p>
+      <h2 id="kesh-gorodov-i-pvz">Кэш городов и ПВЗ</h2>
+      <p>Города, регионы и пункты выдачи загружаются из СДЭК по мере обращений покупателей и сохраняются в базе. Полной загрузки справочника вручную не нужно. Первый запрос пунктов для нового города занимает больше времени, повторный берётся из кэша. Срок хранения пунктов задаётся в настройках на вкладке <strong>Поддержка → Кэш пунктов выдачи</strong> (по умолчанию 24 часа). Если СДЭК не отвечает, показываются последние сохранённые пункты.</p>
+      <h2 id="zaglushka-dostavka-nevozmozhna">Заглушка «доставка невозможна»</h2>
+      <p>Способ <code>sdek_v2.sdek_v2_empty</code> показывается, когда доставка недоступна. На вкладке <strong>Доставка → Заглушка</strong> можно:</p>
+      <ul>
+      <li>включить или отключить заглушку;</li>
+      <li>запретить оформление заказа без доставки;</li>
+      <li>задать заголовок и стоимость.</li>
+      </ul>
+      <h2 id="ogranicheniya-i-pravila">Ограничения и правила</h2>
+      <ul>
+      <li><strong>Ограничения заказа</strong> (вкладка «Правила»): минимальный и максимальный вес, минимальная и максимальная сумма заказа, исключённые города.</li>
+      <li><strong>Ограничения</strong> (вкладка «Правила»): скрыть тариф или показывать только при условии по группе покупателей, геозоне, стране, региону, городу, весу и сумме заказа. Логика «И» или «ИЛИ».</li>
+      <li><strong>Правила цены</strong>: наценка или скидка по тарифу, группе покупателей, геозоне, стране, региону, городу, весу, стоимости доставки, порядок вывода и модификация.</li>
+      </ul>
+      <h2 id="simple">Simple</h2>
+      <p>Если используется Simple checkout, модуль проверяет выбор ПВЗ и показывает описание выбранного способа доставки. В настройках есть автодополнение городов для Simple.</p>
+    </main>
+  </div>
+</body>
+</html>

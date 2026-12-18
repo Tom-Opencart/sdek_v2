@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru-RU">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ошибки и проверка — СДЭК: доставка и заказы</title>
+  <meta name="description" content="Справочник по модулю доставки СДЭК для OpenCart 3.x">
+  <link rel="stylesheet" href="assets/css/docs.css">
+  <script src="assets/js/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К содержанию</a>
+  <div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a class="brand" href="index.html">СДЭК: доставка и заказы</a>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toc">Содержание</button>
+  </div>
+  <nav class="toc" id="toc" aria-label="Навигация по справочнику">
+    <p class="toc-heading">Справочник</p>
+    <ul class="page-nav">
+      <li><a class="page-link" href="index.html"><span class="page-title">Обзор</span><span class="page-desc">Возможности, требования и ссылки</span></a></li>
+      <li><a class="page-link" href="installation.html"><span class="page-title">Установка</span><span class="page-desc">Установка, тестовый контур, обновление, удаление</span></a></li>
+      <li><a class="page-link" href="settings.html"><span class="page-title">Настройки</span><span class="page-desc">Все 10 вкладок модуля и примеры</span></a></li>
+      <li><a class="page-link" href="orders.html"><span class="page-title">Заказы</span><span class="page-desc">Список, отправка, ПВЗ, наложенный платёж, курьер</span></a></li>
+      <li><a class="page-link" href="tracking.html"><span class="page-title">Трекинг и cron</span><span class="page-desc">Статусы, cron и вебхук СДЭК</span></a></li>
+      <li><a class="page-link" href="storefront.html"><span class="page-title">Витрина</span><span class="page-desc">Расчёт, выбор ПВЗ, кэш и заглушка</span></a></li>
+      <li><a class="page-link active" href="troubleshooting.html" aria-current="page"><span class="page-title">Ошибки и проверка</span><span class="page-desc">Занятый номер, диагностика, проверка API</span></a></li>
+    </ul>
+    <p class="toc-heading">На этой странице</p>
+    <ul class="section-nav">
+      <li class="lvl-2"><a href="#nomer-zakaza-uzhe-ispolzuetsya">Номер заказа уже используется</a></li>
+      <li class="lvl-2"><a href="#vyberite-punkt-vydachi">Выберите пункт выдачи</a></li>
+      <li class="lvl-2"><a href="#net-sposobov-dostavki-na-vitrine">Нет способов доставки на витрине</a></li>
+      <li class="lvl-2"><a href="#karta-ne-otkryvaetsya">Карта не открывается</a></li>
+      <li class="lvl-2"><a href="#oshibki-api-i-http-5xx">Ошибки API и HTTP 5xx</a></li>
+      <li class="lvl-2"><a href="#smena-pvz-ne-primenilas">Смена ПВЗ не применилась</a></li>
+      <li class="lvl-2"><a href="#na-servere-net-zaprosov-k-sdek">На сервере нет запросов к СДЭК</a></li>
+      <li class="lvl-2"><a href="#kuda-soobschat-ob-oshibke">Куда сообщать об ошибке</a></li>
+    </ul>
+    <p class="toc-foot">
+      <a href="https://github.com/Tom-Opencart/sdek_v2" target="_blank" rel="noopener">Репозиторий на GitHub</a>
+      <a href="https://github.com/Tom-Opencart/sdek_v2/releases" target="_blank" rel="noopener">Сборки модуля</a>
+    </p>
+  </nav>
+</aside>
+    <main class="content" id="content">
+      <h1>Ошибки и проверка</h1>
+      <h2 id="nomer-zakaza-uzhe-ispolzuetsya">Номер заказа уже используется</h2>
+      <p>Сообщение:</p>
+      <blockquote>
+      <p>Заказ № N: номер «X» уже используется в СДЭК. Укажите другой номер в поле «Номер заказа в СДЭК» или измените префикс в настройках (вкладка «Отправление»).</p>
+      </blockquote>
+      <p>Причина: в СДЭК уже есть заказ с таким номером. Модуль определяет это по коду ошибки <code>error_validate_im_dep_number_has_already_had_integration</code> и тексту ответа.</p>
+      <p>Решение:</p>
+      <ul>
+      <li>изменить номер в поле <strong>«Номер заказа в СДЭК»</strong> в форме отправки;</li>
+      <li>или задать префикс на вкладке <strong>Отправление → Префикс номера заказа</strong>.</li>
+      </ul>
+      <p>Проверить занятость номера можно запросом <code>GET https://api.cdek.ru/v2/orders?im_number=N</code>: HTTP 200 — номер занят, HTTP 400 с кодом <code>v2_order_not_found</code> — номер свободен. Для тестового контура используйте <code>api.edu.cdek.ru</code>. Тестовый и рабочий стенды не должны пересекаться номерами заказов.</p>
+      <p>Ошибка <code>error_validate_package_number_not_unique</code> относится к номеру грузового места, а не заказа. Для неё сообщение о занятом номере заказа не показывается.</p>
+      <h2 id="vyberite-punkt-vydachi">Выберите пункт выдачи</h2>
+      <p>Сообщение появляется при оформлении заказа с тарифом в ПВЗ или постамат, если пункт не выбран. Выберите пункт в списке или на карте. Для Simple повторите выбор на странице Simple.</p>
+      <h2 id="net-sposobov-dostavki-na-vitrine">Нет способов доставки на витрине</h2>
+      <p>Проверьте по порядку:</p>
+      <ol>
+      <li>Статус модуля включён, магазин входит в список магазинов модуля.</li>
+      <li>Логин и ключ API подходят к выбранному стенду; на вкладке <strong>Проверка</strong> запустите «Доступность API и авторизация».</li>
+      <li>Вкладка <strong>Доставка</strong>: нужные тарифы включены.</li>
+      <li>Вкладка <strong>Правила</strong>: ограничения и правила цены не скрывают тариф, город не в списке исключённых.</li>
+      <li>Вес и сумма заказа попадают в минимальные и максимальные границы.</li>
+      <li>Город покупателя и города отгрузки определены; есть кэш пунктов выдачи для города.</li>
+      <li>Товары не отключены от доставки.</li>
+      </ol>
+      <h2 id="karta-ne-otkryvaetsya">Карта не открывается</h2>
+      <p>Укажите API-ключ Яндекс Карт на вкладке <strong>Карта</strong>. Ключ бесплатный, сервис «JavaScript API и HTTP Геокодер», выдаётся в кабинете разработчика Яндекса и начинает работать в течение 15 минут. Без ключа карта работает в ограниченном режиме.</p>
+      <h2 id="oshibki-api-i-http-5xx">Ошибки API и HTTP 5xx</h2>
+      <ul>
+      <li>Включите <strong>Логирование</strong> и при необходимости <strong>Расширенный лог</strong> на вкладке <strong>Поддержка</strong>.</li>
+      <li>Откройте блок <strong>Лог</strong> и нажмите «Загрузить».</li>
+      <li>Включите уведомления об ошибках API на email: письмо об одной ошибке приходит не чаще раза в 15 минут.</li>
+      <li>Ошибки HTTP 500 от СДЭК означают проблему на стороне СДЭК. Повторите попытку позже и проверьте заказ в личном кабинете СДЭК.</li>
+      </ul>
+      <p>Для проверки ответа без отправки заказа используйте вкладку <strong>Проверка</strong>: доступность API, города, пункты выдачи, расчёт тарифа, статус по UUID. Запросы только читают данные, ключи и токены маскируются.</p>
+      <h2 id="smena-pvz-ne-primenilas">Смена ПВЗ не применилась</h2>
+      <p>В карточке заказа нажмите «Применить» в блоке «ПВЗ СДЭК». Если СДЭК вернул ошибку, показывается «СДЭК не изменил заказ: …», а данные магазина остаются прежними. Повторите попытку позже или проверьте заказ в личном кабинете СДЭК.</p>
+      <h2 id="na-servere-net-zaprosov-k-sdek">На сервере нет запросов к СДЭК</h2>
+      <p>Проверьте, что на сервере установлены корневые сертификаты (CA). Без них запросы к <code>api.cdek.ru</code> и <code>api.edu.cdek.ru</code> не проходят.</p>
+      <h2 id="kuda-soobschat-ob-oshibke">Куда сообщать об ошибке</h2>
+      <p>Пришлите текст ошибки из <code>system/storage/logs/error.log</code> или из лога модуля, шаг воспроизведения и скриншот. Автор модуля: <a href="https://opencartforum.com.ru/">https://opencartforum.com.ru/</a>.</p>
+    </main>
+  </div>
+</body>
+</html>
