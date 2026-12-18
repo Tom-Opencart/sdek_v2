@@ -1,0 +1,2441 @@
+<!DOCTYPE html>
+<html lang="ru-RU">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>СДЭК: доставка и заказы — справочник</title>
+  <meta name="description" content="Справочник по модулю доставки СДЭК для OpenCart 3.x">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6f8fa;
+      --text: #24292e;
+      --muted: #586069;
+      --border: #e1e4e8;
+      --accent: #0366d6;
+      --accent-soft: #eef6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body.menu-open {
+      overflow: hidden;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    a:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 12px;
+      z-index: 100;
+      padding: 8px 12px;
+      color: #fff;
+      background: var(--accent);
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 36px;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-height: 100vh;
+      overflow-y: auto;
+      padding: 24px 14px 24px 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-decoration: none;
+    }
+
+    .brand:hover {
+      color: var(--accent);
+    }
+
+    .menu-toggle {
+      display: none;
+    }
+
+    .toc-list,
+    .toc-sub {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .toc-list > li {
+      margin: 0 0 2px;
+    }
+
+    .toc-main {
+      display: block;
+      padding: 8px 12px;
+      color: var(--text);
+      text-decoration: none;
+      border-left: 3px solid transparent;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .toc-main:hover {
+      background: #f3f6fa;
+      text-decoration: none;
+    }
+
+    .toc-main.active {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+    }
+
+    .toc-title {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .toc-main.active .toc-title {
+      color: var(--accent);
+    }
+
+    .toc-desc {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .toc-sub {
+      margin: 4px 0 10px 12px;
+      padding-left: 10px;
+      border-left: 1px solid var(--border);
+    }
+
+    .toc-sub a {
+      display: block;
+      padding: 4px 8px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      text-decoration: none;
+      border-radius: 4px;
+    }
+
+    .toc-sub a:hover {
+      color: var(--text);
+      background: #f3f6fa;
+    }
+
+    .toc-sub a.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    .toc-foot {
+      margin: 16px 0 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .toc-foot a {
+      display: block;
+      margin: 4px 0;
+    }
+
+    .content {
+      min-width: 0;
+      padding: 32px 0 72px;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 34px;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .lead {
+      margin: 0 0 10px;
+      color: #3d444d;
+      font-size: 18px;
+    }
+
+    .meta {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    h2 {
+      margin: 44px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 26px;
+      line-height: 1.25;
+      scroll-margin-top: 20px;
+    }
+
+    h3 {
+      margin: 32px 0 12px;
+      font-size: 21px;
+      line-height: 1.3;
+      scroll-margin-top: 20px;
+    }
+
+    h4 {
+      margin: 24px 0 10px;
+      font-size: 17px;
+      line-height: 1.35;
+      scroll-margin-top: 20px;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul,
+    ol {
+      margin: 0 0 16px;
+      padding-left: 24px;
+    }
+
+    li {
+      margin: 4px 0;
+    }
+
+    strong {
+      font-weight: 600;
+    }
+
+    code {
+      padding: 2px 5px;
+      background: var(--bg-soft);
+      border-radius: 4px;
+      font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.9em;
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      margin: 16px 0;
+      padding: 14px 16px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+
+    pre code {
+      display: block;
+      padding: 0;
+      background: transparent;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre;
+      overflow-wrap: normal;
+    }
+
+    blockquote {
+      margin: 16px 0;
+      padding: 4px 16px;
+      color: var(--muted);
+      background: #fafbfc;
+      border-left: 3px solid #d1d5da;
+    }
+
+    blockquote p {
+      margin: 8px 0;
+    }
+
+    table {
+      display: table;
+      width: 100%;
+      margin: 16px 0 20px;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    th,
+    td {
+      padding: 8px 10px;
+      vertical-align: top;
+      text-align: left;
+      border: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+
+    thead th {
+      background: var(--bg-soft);
+      font-weight: 600;
+    }
+
+    tbody tr:nth-child(2n) {
+      background: #fafbfc;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        display: block;
+        padding: 0;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        max-height: none;
+        overflow: visible;
+        padding: 10px 16px;
+        background: rgba(255, 255, 255, 0.97);
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .sidebar-header {
+        margin: 0;
+      }
+
+      .brand {
+        font-size: 16px;
+      }
+
+      .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        color: var(--text);
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .menu-toggle::after {
+        content: "▾";
+        font-size: 12px;
+      }
+
+      .sidebar.open .menu-toggle::after {
+        content: "▴";
+      }
+
+      .toc {
+        display: none;
+      }
+
+      .sidebar.open .toc {
+        position: fixed;
+        top: var(--header-h, 57px);
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 49;
+        display: block;
+        overflow-y: auto;
+        padding: 12px 16px 32px;
+        background: #fff;
+        border-top: 1px solid var(--border);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+      }
+
+      .content {
+        padding: 20px 16px 56px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .lead {
+        font-size: 16px;
+      }
+
+      h2 {
+        margin-top: 36px;
+        font-size: 23px;
+        scroll-margin-top: 72px;
+      }
+
+      h3 {
+        font-size: 19px;
+        scroll-margin-top: 72px;
+      }
+
+      h4 {
+        font-size: 16px;
+        scroll-margin-top: 72px;
+      }
+
+      p,
+      li {
+        overflow-wrap: anywhere;
+      }
+
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      pre code {
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+      }
+
+      table:not(.docs-cards) {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      table.docs-cards {
+        display: block;
+        width: 100%;
+        overflow: visible;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+
+      table.docs-cards thead {
+        display: none;
+      }
+
+      table.docs-cards tbody,
+      table.docs-cards tr,
+      table.docs-cards td {
+        display: block;
+        width: 100%;
+      }
+
+      table.docs-cards tr {
+        margin: 0 0 12px;
+        padding: 6px 12px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+
+      table.docs-cards tr:nth-child(2n) {
+        background: #fff;
+      }
+
+      table.docs-cards td {
+        padding: 6px 0;
+        border: 0;
+        white-space: normal;
+      }
+
+      table.docs-cards td + td {
+        border-top: 1px solid #eaecef;
+      }
+
+      table.docs-cards td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      table.docs-cards td:first-child {
+        font-size: 15px;
+        font-weight: 600;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#content">К содержанию</a>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a class="brand" href="#top">СДЭК: доставка и заказы</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toc">Содержание</button>
+      </div>
+      <nav class="toc" id="toc" aria-label="Разделы справочника">
+        <ul class="toc-list">
+          <li>
+            <a class="toc-main" href="#overview">
+              <span class="toc-title">Обзор</span>
+              <span class="toc-desc">Возможности, требования и ссылки</span>
+            </a>
+          </li>
+          <li>
+            <a class="toc-main" href="#ustanovka">
+              <span class="toc-title">Установка</span>
+              <span class="toc-desc">Установка, тестовый контур, обновление, удаление</span>
+            </a>
+          </li>
+          <li>
+            <a class="toc-main" href="#nastroiki">
+              <span class="toc-title">Настройки</span>
+              <span class="toc-desc">Все 10 вкладок модуля и примеры</span>
+            </a>
+            <ol class="toc-sub">
+              <li><a href="#tab-osnovnoe">1. Основное</a></li>
+              <li><a href="#tab-raschet">2. Расчёт и упаковка</a></li>
+              <li><a href="#tab-dostavka">3. Доставка</a></li>
+              <li><a href="#tab-pravila">4. Правила</a></li>
+              <li><a href="#tab-otpravlenie">5. Отправление</a></li>
+              <li><a href="#tab-treking">6. Трекинг</a></li>
+              <li><a href="#tab-karta">7. Карта</a></li>
+              <li><a href="#tab-otobrazhenie">8. Отображение</a></li>
+              <li><a href="#tab-podderzhka">9. Поддержка</a></li>
+              <li><a href="#tab-proverka">10. Проверка</a></li>
+            </ol>
+          </li>
+          <li>
+            <a class="toc-main" href="#zakazy">
+              <span class="toc-title">Заказы</span>
+              <span class="toc-desc">Список, отправка, ПВЗ, наложенный платёж, курьер</span>
+            </a>
+          </li>
+          <li>
+            <a class="toc-main" href="#treking">
+              <span class="toc-title">Трекинг и cron</span>
+              <span class="toc-desc">Статусы, cron и вебхук СДЭК</span>
+            </a>
+          </li>
+          <li>
+            <a class="toc-main" href="#vitrina">
+              <span class="toc-title">Витрина</span>
+              <span class="toc-desc">Расчёт, выбор ПВЗ, кэш и заглушка</span>
+            </a>
+          </li>
+          <li>
+            <a class="toc-main" href="#oshibki">
+              <span class="toc-title">Ошибки и проверка</span>
+              <span class="toc-desc">Занятый номер, диагностика, проверка API</span>
+            </a>
+          </li>
+        </ul>
+        <p class="toc-foot">
+          <a href="https://github.com/Tom-Opencart/sdek_v2" target="_blank" rel="noopener">Репозиторий на GitHub</a>
+          <a href="https://github.com/Tom-Opencart/sdek_v2/releases" target="_blank" rel="noopener">Сборки модуля</a>
+        </p>
+      </nav>
+    </aside>
+    <main class="content" id="content">
+      <h1 id="top">СДЭК: доставка и заказы</h1>
+      <p class="lead">Модуль доставки СДЭК на API v2 для OpenCart 3.x и LiveStore: расчёт тарифов, выбор ПВЗ и постаматов, правила цены и ограничения, отправка заказов в СДЭК, трекинг статусов.</p>
+      <p class="meta">Проверено на LiveStore 3.0.4.6, PHP 7.4. Подходит только для OpenCart 3.x.</p>
+      <section class="doc-section" aria-labelledby="overview">
+<h2 id="overview">Обзор</h2>
+<h3 id="overview-vozmozhnosti">Возможности</h3>
+<ul>
+<li>Расчёт по тарифам СДЭК API v2 с фильтром списка тарифов.</li>
+<li>Выбор ПВЗ списком или на Яндекс Карте.</li>
+<li>Ленивый кэш городов, регионов и ПВЗ: данные загружаются из API по мере запросов.</li>
+<li>Автодополнение города отправки и города покупателя.</li>
+<li>Правила цены: наценка или скидка по тарифу, группе покупателей, геозоне, стране, региону, городу, весу и стоимости.</li>
+<li>Ограничения: скрыть тариф или показывать только при условии.</li>
+<li>Отправка заказов в СДЭК, редактирование отправления, наложенный платёж.</li>
+<li>Квитанция, этикетка, вызов курьера.</li>
+<li>Трекинг статусов через cron или вебхук.</li>
+<li>Заглушка «доставка невозможна» и уведомления об ошибках API.</li>
+</ul>
+<h3 id="overview-trebovaniya">Требования</h3>
+<ul>
+<li>OpenCart 3.x (проверено на LiveStore 3.0.4.6).</li>
+<li>PHP 7.4 или новее.</li>
+<li>На сервере установлены корневые сертификаты (CA), иначе запросы к API СДЭК не пройдут.</li>
+<li>Доступ к API v2 СДЭК: логин и ключ из личного кабинета (раздел интеграций).</li>
+</ul>
+<h3 id="overview-ssylki">Ссылки</h3>
+<ul>
+<li>Репозиторий: <a href="https://github.com/Tom-Opencart/sdek_v2">https://github.com/Tom-Opencart/sdek_v2</a></li>
+<li>Сборки: <a href="https://github.com/Tom-Opencart/sdek_v2/releases">https://github.com/Tom-Opencart/sdek_v2/releases</a></li>
+<li>Автор: <a href="https://opencartforum.com.ru/">https://opencartforum.com.ru/</a></li>
+<li>Документация API СДЭК: <a href="https://apidoc.cdek.ru/">https://apidoc.cdek.ru/</a></li>
+</ul>
+</section>
+
+<section class="doc-section" aria-labelledby="ustanovka">
+<h2 id="ustanovka">Установка</h2>
+<h3 id="ustanovka-podgotovka">Подготовка</h3>
+<ul>
+<li>OpenCart 3.x или LiveStore 3.0.4.x, PHP 7.4+.</li>
+<li>В PHP включены расширения для HTTP-запросов к API и работы с JSON.</li>
+<li>На сервере есть список CA-сертификатов. Без него запросы к <code>api.cdek.ru</code> и <code>api.edu.cdek.ru</code> завершатся ошибкой.</li>
+</ul>
+<h3 id="ustanovka-ustanovka-modulya">Установка модуля</h3>
+<ol>
+<li>Скачайте архив <code>sdek_v2.ocmod.zip</code> из папки <code>dist/</code> репозитория или из раздела Releases.</li>
+<li>В админке откройте <strong>Расширения → Установка расширений</strong> и загрузите архив.</li>
+<li>Откройте <strong>Расширения → Модификации</strong> и нажмите <strong>Обновить</strong>.</li>
+<li>Откройте <strong>Расширения → Доставка</strong>, найдите <strong>«СДЭК: доставка и заказы»</strong>, нажмите <strong>Установить</strong>, затем <strong>Редактировать</strong>.</li>
+<li>На вкладке <strong>Основное → Подключение</strong> укажите логин и ключ API из личного кабинета СДЭК.</li>
+<li>На вкладке <strong>Отправление</strong> укажите город отгрузки и проверьте остальные поля.</li>
+<li>На вкладке <strong>Доставка</strong> включите нужные тарифы и при необходимости задайте наценку и бесплатную доставку.</li>
+</ol>
+<p>Если нужен наложенный платёж, установите дополнения оплаты и итога <code>sdek_v2_cod</code>. Без них доставка работает, а поле оплаты при получении не используется.</p>
+<h3 id="ustanovka-testovyy-kontur">Тестовый контур</h3>
+<p>Для проверки без боевого договора используйте тестовые ключи СДЭК:</p>
+<ul>
+<li>Идентификатор: <code>wqGwiQx0gg8mLtiEKsUinjVSICCjtTEP</code></li>
+<li>Секрет: <code>RmAmgvSgSl1yirlz9QupbzOJVqhCxcP5</code></li>
+</ul>
+<p>Тестовый стенд <code>api.edu.cdek.ru</code> определяется автоматически по ключам. Вкладка <strong>Проверка</strong> позволяет выбрать стенд вручную: тестовый или рабочий.</p>
+<h3 id="ustanovka-chto-sozdaetsya-pri-ustanovke">Что создаётся при установке</h3>
+<ul>
+<li>Таблицы кэша и заказов: <code>oc_sdek_v2_city</code>, <code>oc_sdek_v2_point</code>, <code>oc_sdek_v2_point_city</code>, <code>oc_sdek_v2_order</code>, <code>oc_sdek_v2_order_status</code>.</li>
+<li>События OpenCart с кодом <code>sdek_v2_*</code>: подключение скрипта оформления, проверка выбора ПВЗ, сохранение заказа, меню админки, блок ПВЗ в карточке заказа, описание способа доставки на витрине.</li>
+<li>Пункт <strong>СДЭК</strong> в левом меню админки: «Настройки», «Заказы», «Документация API», «Кабинет СДЭК». Пункт можно отключить на вкладке <strong>Отображение</strong>.</li>
+</ul>
+<h3 id="ustanovka-obnovlenie">Обновление</h3>
+<ol>
+<li>Загрузите новый архив <code>sdek_v2.ocmod.zip</code> через <strong>Установка расширений</strong>.</li>
+<li>Нажмите <strong>Обновить</strong> в <strong>Модификациях</strong>.</li>
+<li>Проверьте настройки модуля: они сохраняются при обновлении.</li>
+</ol>
+<h3 id="ustanovka-udalenie">Удаление</h3>
+<p>Нажмите <strong>Удалить</strong> в списке доставок. Удаляются таблицы кэша городов и ПВЗ, события модуля и настройки. Таблицы заказов <code>oc_sdek_v2_order</code> и <code>oc_sdek_v2_order_status</code> остаются, чтобы история отправлений не пропала.</p>
+</section>
+
+<section class="doc-section" aria-labelledby="nastroiki">
+<h2 id="nastroiki">Настройки</h2>
+<p>Страница настроек открывается из <strong>Расширения → Доставка → СДЭК: доставка и заказы → Редактировать</strong> или из меню <strong>СДЭК → Настройки</strong>. Все вкладки сохраняются одной кнопкой <strong>«Сохранить»</strong>.</p>
+<p>Ниже перечислены все поля всех вкладок в том порядке, в котором они идут в форме.</p>
+<h3 id="tab-osnovnoe">1. Основное</h3>
+<h4 id="nastroiki-status-i-nazvanie">Статус и название</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Заголовок</td>
+<td>Название способа доставки на витрине</td>
+<td>Текст, по умолчанию <code>СДЭК</code></td>
+<td><code>СДЭК: доставка и заказы</code></td>
+</tr>
+<tr>
+<td>Сортировка</td>
+<td>Порядок способа в списке доставок</td>
+<td>Число</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td>Статус</td>
+<td>Включение модуля</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-magaziny">Магазины</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Магазины</td>
+<td>В каких магазинах показывать доставку</td>
+<td>Флажки магазинов. Если не выбран ни один — во всех</td>
+<td>Только основной магазин</td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-podklyuchenie">Подключение</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Логин API</td>
+<td>Идентификатор интеграции СДЭК (client_id)</td>
+<td>Строка</td>
+<td>Тестовый: <code>wqGwiQx0gg8mLtiEKsUinjVSICCjtTEP</code></td>
+</tr>
+<tr>
+<td>Ключ API</td>
+<td>Секрет интеграции СДЭК (client_secret)</td>
+<td>Строка</td>
+<td>Тестовый: <code>RmAmgvSgSl1yirlz9QupbzOJVqhCxcP5</code></td>
+</tr>
+<tr>
+<td>Часовой пояс</td>
+<td>Часовой пояс для дат СДЭК</td>
+<td>Список часовых поясов, по умолчанию <code>Europe/Moscow</code></td>
+<td><code>Asia/Novosibirsk</code></td>
+</tr>
+<tr>
+<td>Рубли</td>
+<td>Валюта расчёта</td>
+<td>Список валют магазина, по умолчанию <code>RUB</code></td>
+<td><code>RUB</code></td>
+</tr>
+<tr>
+<td>Сервисы и опции СДЭК</td>
+<td>Дополнительные услуги, которые передаются в запросах</td>
+<td>Флажки, по умолчанию пусто</td>
+<td><code>SMS</code>, <code>TRYING_ON</code></td>
+</tr>
+<tr>
+<td>Кэширование</td>
+<td>Кэш ответов API</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+<tr>
+<td>Таймаут</td>
+<td>Ограничение времени запроса к API, секунды</td>
+<td>Число, по умолчанию <code>10</code></td>
+<td><code>15</code></td>
+</tr>
+</tbody>
+</table>
+<p>Доступные сервисы и опции СДЭК:</p>
+<ul>
+<li><code>TAKE_SENDER</code> — Забор в городе отправителе</li>
+<li><code>DELIV_RECEIVER</code> — Доставка в городе получателе</li>
+<li><code>TRYING_ON</code> — Примерка на дому</li>
+<li><code>PART_DELIV</code> — Частичная доставка</li>
+<li><code>REVERSE</code> — Реверс</li>
+<li><code>DANGER_CARGO</code> — Опасный груз</li>
+<li><code>SMS</code> — Смс уведомление</li>
+<li><code>THERMAL_MODE</code> — Тепловой режим</li>
+<li><code>COURIER_PACKAGE_A2</code> — Пакет курьерский А2</li>
+<li><code>NOTIFY_ORDER_CREATED</code> — Уведомление о создании заказа в СДЭК</li>
+<li><code>NOTIFY_ORDER_DELIVERY</code> — Уведомление о приеме заказа на доставку</li>
+<li><code>CARTON_BOX_XS</code> — Коробка XS (0,5 кг 17×12×9 см)</li>
+<li><code>CARTON_BOX_S_2_KILOS</code> — Коробка S (2 кг 23×19×10 см)</li>
+<li><code>CARTON_BOX_M</code> — Коробка M (5 кг 33×25×15 см)</li>
+<li><code>CARTON_BOX_L_12_KILOS</code> — Коробка L (12 кг 31×25×38 см)</li>
+<li><code>CARTON_BOX_500GR</code> — Коробка (0,5 кг 17×12×10 см)</li>
+<li><code>CARTON_BOX_1KG</code> — Коробка (1 кг 24×17×10 см)</li>
+<li><code>CARTON_BOX_2KG</code> — Коробка (2 кг 34×24×10 см)</li>
+<li><code>CARTON_BOX_3KG</code> — Коробка (3 кг 24×24×21 см)</li>
+<li><code>CARTON_BOX_5KG</code> — Коробка (5 кг 40×24×21 см)</li>
+<li><code>CARTON_BOX_10KG</code> — Коробка (10 кг 40×35×28 см)</li>
+<li><code>CARTON_BOX_15KG</code> — Коробка (15 кг 60×35×29 см)</li>
+<li><code>CARTON_BOX_20KG</code> — Коробка (20 кг 47×40×43 см)</li>
+<li><code>CARTON_BOX_30KG</code> — Коробка (30 кг 69×39×42 см)</li>
+<li><code>BUBBLE_WRAP</code> — Воздушно-пузырчатая пленка</li>
+<li><code>WASTE_PAPER</code> — Макулатурная бумага</li>
+<li><code>CARTON_FILLER</code> — Прессованный картон «филлер» (55×14×2,3 см)</li>
+<li><code>BAN_ATTACHMENT_INSPECTION</code> — Запрет осмотра вложения</li>
+<li><code>PHOTO_DOCUMENT</code> — Фото документов</li>
+<li><code>GET_UP_FLOOR_BY_HAND</code> — Подъём на этаж (по лестнице)</li>
+<li><code>GET_UP_FLOOR_BY_ELEVATOR</code> — Подъём на этаж (на лифте)</li>
+<li><code>CALL</code> — Прозвон</li>
+<li><code>ADULT_GOODS</code> — Сервис проверки возраста получателя (товары 18+)</li>
+<li><code>LOADING_OPERATIONS_AT_THE_SENDER</code> — Погрузо-разгрузочные работы у отправителя</li>
+<li><code>LOAD_THE_OPERATION_AT_THE_RECIPIENT</code> — Погрузо-разгрузочные работы у получателя</li>
+</ul>
+<h3 id="tab-raschet">2. Расчёт и упаковка</h3>
+<h4 id="nastroiki-sroki-dostavki">Сроки доставки</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Добавить дней к сроку доставки</td>
+<td>Общий запас ко всем срокам на витрине. Суммируется с прибавкой у тарифа</td>
+<td>Целое число дней, по умолчанию пусто</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td>Планируемая отправка через, дней</td>
+<td>Через сколько дней заказ передаётся в СДЭК. Сроки считаются от этой даты</td>
+<td>Целое число дней; пусто или 0 — сегодня</td>
+<td><code>2</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-okruglenie-i-vyvod-tarifov">Округление и вывод тарифов</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Округлять итоговую сумму доставки</td>
+<td>Округление стоимости доставки</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+<tr>
+<td>Оставлять только минимальную цену</td>
+<td>Скрывать более дорогие тарифы, оставлять самый дешёвый</td>
+<td>Включено / Отключено</td>
+<td>Отключено</td>
+</tr>
+<tr>
+<td>Заменять однобуквенный срок числом дней</td>
+<td>Если СДЭК вернул срок буквой, заменить его числом дней</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-edinicy-izmereniya">Единицы измерения</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Килограммы</td>
+<td>Класс веса товаров для расчёта</td>
+<td>Список классов веса магазина</td>
+<td><code>Килограмм</code></td>
+</tr>
+<tr>
+<td>Сантиметры</td>
+<td>Класс длины товаров для расчёта</td>
+<td>Список классов длины магазина</td>
+<td><code>Сантиметр</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-razmery-pri-otsutstvii-dannyh">Размеры при отсутствии данных</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Резервные значения веса и размеров</td>
+<td>Как применять резервные значения: за единицу товара или за всю корзину</td>
+<td><code>0</code> — За единицу товара, <code>1</code> — За всю корзину</td>
+<td>За единицу товара</td>
+</tr>
+<tr>
+<td>Резервный вес</td>
+<td>Вес, если у товара не заполнен вес</td>
+<td>Режим: <code>0</code> — Если не задан, <code>1</code> — Всегда. Значение в кг, по умолчанию <code>1</code></td>
+<td>Режим «Если не задан», вес <code>0.5</code></td>
+</tr>
+<tr>
+<td>Резервные размеры</td>
+<td>Длина, ширина и высота, если у товара не заполнены габариты</td>
+<td>Режим: <code>0</code> — Если не задан, <code>1</code> — Всегда. Значения в см, по умолчанию <code>10 × 10 × 10</code></td>
+<td>Режим «Если не задан», <code>20 × 15 × 10</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-dopolnitelnaya-upakovka">Дополнительная упаковка</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Прибавка к весу посылки</td>
+<td>Добавка к весу заказа</td>
+<td>Число и единица: <code>кг</code> или <code>%</code></td>
+<td><code>0.2 кг</code> или <code>5 %</code></td>
+</tr>
+<tr>
+<td>Прибавка к размерам места</td>
+<td>Добавка к длине, ширине и высоте места</td>
+<td>Три числа в см</td>
+<td><code>2 × 2 × 2</code></td>
+</tr>
+<tr>
+<td>Минимальный вес упаковки</td>
+<td>Если вес заказа меньше значения, для расчёта берётся это значение</td>
+<td>Кг; пусто или 0 — не применяется</td>
+<td><code>0.5</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-raschet-gabaritov-i-nalog">Расчёт габаритов и налог</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Способ расчёта размеров</td>
+<td>По какому измерению считать габариты</td>
+<td><code>0</code> — По ширине, <code>1</code> — По длине, <code>2</code> — По высоте; по умолчанию <code>0</code></td>
+<td>По длине</td>
+</tr>
+<tr>
+<td>Класс налога</td>
+<td>Класс налога для доставки</td>
+<td>Список классов налога или «Нет»</td>
+<td><code>НДС 20%</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="tab-dostavka">3. Доставка</h3>
+<h4 id="nastroiki-spisok-tarifov">Список тарифов</h4>
+<p>Фильтры над списком (не сохраняются): «Все», «Включённые», «До двери», «В пункт выдачи», «В постамат», «Сдаю на склад СДЭК», «Курьер забирает у меня». Поиск ищет по названию или коду тарифа. Зелёная точка у тарифа означает, что он включён.</p>
+<p>Для каждого тарифа СДЭК доступны поля:</p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Код тарифа</td>
+<td>Код способа доставки для шаблонов и условий</td>
+<td>Только чтение, вид <code>sdek_v2.sdek_v2_КОД</code></td>
+<td><code>sdek_v2.sdek_v2_136</code></td>
+</tr>
+<tr>
+<td>Заголовок</td>
+<td>Название тарифа на витрине. Поддерживает подстановки</td>
+<td>Текст с подстановками. По умолчанию: для постамата «<code>{{logo}} Самовывоз из постамата ({{days}}) {{button}} {{address}}</code>», для ПВЗ «<code>{{logo}} Самовывоз из ПВЗ ({{days}}) {{button}} {{address}}</code>», для курьера «<code>{{logo}} Курьером в {{to_city}} ({{days}})</code>»</td>
+<td><code>{{logo}} Доставка в {{to_city}} ({{days}})</code></td>
+</tr>
+<tr>
+<td>Описание</td>
+<td>Дополнительный текст под названием тарифа</td>
+<td>Текст, по умолчанию пусто</td>
+<td><code>Доставка до пункта выдачи СДЭК</code></td>
+</tr>
+<tr>
+<td>Прибавка к сроку для этого тарифа</td>
+<td>Добавка к сроку только для этого тарифа</td>
+<td>Целое число дней</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td>Сортировка</td>
+<td>Порядок тарифа в списке</td>
+<td>Число</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td>Статус</td>
+<td>Включение тарифа</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+</tbody>
+</table>
+<p>Подстановки для заголовка и описания:</p>
+<ul>
+<li><code>{{logo}}</code> — логотип СДЭК;</li>
+<li><code>{{from_city}}</code> — город отправки;</li>
+<li><code>{{to_city}}</code> — город получателя;</li>
+<li><code>{{days}}</code> — срок доставки;</li>
+<li><code>{{date}}</code> — дата доставки;</li>
+<li><code>{{address}}</code> — адрес выбранного ПВЗ;</li>
+<li><code>{{address_full}}</code> — полный адрес ПВЗ;</li>
+<li><code>{{phone}}</code> — телефон ПВЗ;</li>
+<li><code>{{shedule}}</code> — график работы ПВЗ;</li>
+<li><code>{{code}}</code> — код ПВЗ;</li>
+<li><code>{{select}}</code> — выпадающий список пунктов;</li>
+<li><code>{{button}}</code> — кнопка выбора пункта на карте.</li>
+</ul>
+<h4 id="nastroiki-cena-dostavki">Цена доставки</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Наценка: пункты выдачи и постаматы, руб.</td>
+<td>Прибавляется к стоимости СДЭК для ПВЗ и постаматов</td>
+<td>Число; можно отрицательное (скидка). Пусто или 0 — без наценки</td>
+<td><code>90</code> или <code>-50</code></td>
+</tr>
+<tr>
+<td>Наценка: курьер, руб.</td>
+<td>Прибавляется к стоимости СДЭК для курьера</td>
+<td>Число; можно отрицательное. Пусто или 0 — без наценки</td>
+<td><code>150</code></td>
+</tr>
+<tr>
+<td>Бесплатно от суммы: пункты выдачи и постаматы</td>
+<td>Если сумма товаров в корзине не меньше значения, доставка в ПВЗ бесплатна</td>
+<td>Число; пусто или 0 — не применяется</td>
+<td><code>5000</code></td>
+</tr>
+<tr>
+<td>Бесплатно от суммы: курьер</td>
+<td>Если сумма товаров в корзине не меньше значения, курьерская доставка бесплатна</td>
+<td>Число; пусто или 0 — не применяется</td>
+<td><code>10000</code></td>
+</tr>
+</tbody>
+</table>
+<p>Порядок применения: стоимость СДЭК → наценка → бесплатная доставка → правила цены из вкладки «Правила».</p>
+<h4 id="nastroiki-zaglushka">Заглушка</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Код заглушки</td>
+<td>Код способа для шаблонов</td>
+<td>Только чтение: <code>sdek_v2.sdek_v2_empty</code></td>
+<td><code>sdek_v2.sdek_v2_empty</code></td>
+</tr>
+<tr>
+<td>Статус</td>
+<td>Показывать заглушку, когда доставка недоступна</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+<tr>
+<td>Не разрешать заказ без доставки</td>
+<td>Запретить оформление, если доставка не выбрана</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+<tr>
+<td>Заголовок</td>
+<td>Текст заглушки</td>
+<td>Текст, по умолчанию <code>{{logo}} Выберите город, чтобы увидеть стоимость доставки</code></td>
+<td><code>Доставка в ваш город временно недоступна</code></td>
+</tr>
+<tr>
+<td>Стоимость</td>
+<td>Стоимость заглушки</td>
+<td>Число, по умолчанию <code>0</code></td>
+<td><code>0</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="tab-pravila">4. Правила</h3>
+<h4 id="nastroiki-ogranicheniya-zakaza">Ограничения заказа</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Минимальный вес заказа, кг</td>
+<td>Нижняя граница веса заказа для показа доставки</td>
+<td>Число</td>
+<td><code>0.1</code></td>
+</tr>
+<tr>
+<td>Максимальный вес заказа, кг</td>
+<td>Верхняя граница веса заказа</td>
+<td>Число</td>
+<td><code>30</code></td>
+</tr>
+<tr>
+<td>Минимальная сумма заказа</td>
+<td>Нижняя граница суммы заказа</td>
+<td>Число</td>
+<td><code>500</code></td>
+</tr>
+<tr>
+<td>Максимальная сумма заказа</td>
+<td>Верхняя граница суммы заказа</td>
+<td>Число</td>
+<td><code>100000</code></td>
+</tr>
+<tr>
+<td>Исключённые города</td>
+<td>Для этих городов доставка СДЭК не показывается</td>
+<td>Города через запятую, без учёта регистра</td>
+<td><code>Москва, Санкт-Петербург</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-ogranicheniya">Ограничения</h4>
+<p>Каждое ограничение — отдельная вкладка внутри блока. Кнопка <strong>«Добавить»</strong> создаёт правило, крестик удаляет его.</p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Название</td>
+<td>Имя правила для списка</td>
+<td>Текст, по умолчанию «Настройка»</td>
+<td><code>Без курьера для оптовиков в Москве</code></td>
+</tr>
+<tr>
+<td>Условия</td>
+<td>Как проверять условия</td>
+<td><code>0</code> — И (все условия сразу), <code>1</code> — ИЛИ (достаточно любого)</td>
+<td>И</td>
+</tr>
+<tr>
+<td>Действие</td>
+<td>Что делать при выполнении условий</td>
+<td><code>0</code> — Скрывать тариф, когда выполнено, <code>1</code> — Показывать только, когда выполнено</td>
+<td>Скрывать тариф, когда выполнено</td>
+</tr>
+<tr>
+<td>Способ доставки</td>
+<td>К каким тарифам относится правило</td>
+<td>Флажки тарифов СДЭК</td>
+<td>Тариф «Посылка склад-дверь»</td>
+</tr>
+<tr>
+<td>Группа клиентов</td>
+<td>Для каких групп покупателей</td>
+<td>Флажки групп и «Гости» (<code>0</code>)</td>
+<td><code>Оптовики</code></td>
+</tr>
+<tr>
+<td>Геозона</td>
+<td>Для каких геозон магазина</td>
+<td>Флажки геозон</td>
+<td><code>Москва</code></td>
+</tr>
+<tr>
+<td>Страна</td>
+<td>Страна доставки покупателя</td>
+<td>Мультисписок стран. Пусто — не проверяется</td>
+<td><code>Россия</code></td>
+</tr>
+<tr>
+<td>Регион</td>
+<td>Область, край, республика доставки</td>
+<td>Мультисписок регионов. Пусто — не проверяется</td>
+<td><code>Московская область</code></td>
+</tr>
+<tr>
+<td>Город: только для</td>
+<td>Правило срабатывает только для этих городов</td>
+<td>Города через запятую</td>
+<td><code>Москва, Химки</code></td>
+</tr>
+<tr>
+<td>Город: скрыть для</td>
+<td>Правило не срабатывает для этих городов</td>
+<td>Города через запятую</td>
+<td><code>Санкт-Петербург</code></td>
+</tr>
+<tr>
+<td>Вес заказа: от / до</td>
+<td>Диапазон веса заказа</td>
+<td>Числа в кг</td>
+<td>от <code>0</code> до <code>5</code></td>
+</tr>
+<tr>
+<td>Сумма заказа: от / до</td>
+<td>Диапазон суммы заказа</td>
+<td>Числа в рублях</td>
+<td>от <code>5000</code> до <code>50000</code></td>
+</tr>
+</tbody>
+</table>
+<p>Пустое условие не проверяется. Пример: действие «Скрывать», способ доставки — курьерский тариф, группа «Оптовики», город «только для» — <code>Москва</code>, условия «И». Оптовикам в Москве курьер не показывается.</p>
+<h4 id="nastroiki-pravila-ceny">Правила цены</h4>
+<p>Каждое правило — отдельная вкладка внутри блока. Кнопка <strong>«Добавить»</strong> создаёт правило, крестик удаляет его. Правила меняют стоимость доставки после наценок и бесплатной доставки из вкладки «Доставка».</p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Название</td>
+<td>Имя правила для списка</td>
+<td>Текст, по умолчанию «Настройка»</td>
+<td><code>Скидка 200 руб от 5000</code></td>
+</tr>
+<tr>
+<td>Способ доставки</td>
+<td>К каким тарифам относится правило</td>
+<td>Флажки тарифов СДЭК</td>
+<td>Все тарифы ПВЗ</td>
+</tr>
+<tr>
+<td>Группа клиентов</td>
+<td>Для каких групп покупателей</td>
+<td>Флажки групп и «Гости» (<code>0</code>)</td>
+<td><code>Оптовики</code></td>
+</tr>
+<tr>
+<td>Геозона</td>
+<td>Для каких геозон магазина</td>
+<td>Флажки геозон</td>
+<td><code>Москва</code></td>
+</tr>
+<tr>
+<td>Страна</td>
+<td>Страна доставки покупателя</td>
+<td>Мультисписок стран. Пусто — не проверяется</td>
+<td><code>Россия</code></td>
+</tr>
+<tr>
+<td>Регион</td>
+<td>Регион доставки покупателя</td>
+<td>Мультисписок регионов. Пусто — не проверяется</td>
+<td><code>Московская область</code></td>
+</tr>
+<tr>
+<td>Стоимость</td>
+<td>К какой сумме применять условие «от / до»</td>
+<td><code>0</code> — заказа, <code>1</code> — товаров, <code>2</code> — доставки</td>
+<td><code>0</code> — заказа</td>
+</tr>
+<tr>
+<td>Стоимость: от / до</td>
+<td>Диапазон выбранной суммы</td>
+<td>Числа</td>
+<td>от <code>5000</code> до <code>50000</code></td>
+</tr>
+<tr>
+<td>Вес заказа: от / до</td>
+<td>Диапазон веса заказа</td>
+<td>Числа в кг</td>
+<td>от <code>1</code> до <code>10</code></td>
+</tr>
+<tr>
+<td>Город: только для</td>
+<td>Правило применяется только для этих городов</td>
+<td>Города через запятую</td>
+<td><code>Москва</code></td>
+</tr>
+<tr>
+<td>Город: скрыть для</td>
+<td>Правило не применяется для этих городов</td>
+<td>Города через запятую</td>
+<td><code>Санкт-Петербург</code></td>
+</tr>
+<tr>
+<td>Порядок вывода</td>
+<td>Куда выводить изменение стоимости</td>
+<td><code>0</code> — стандартно (в строку доставки), <code>1</code> — в Итого</td>
+<td>стандартно</td>
+</tr>
+<tr>
+<td>Модификация: действие</td>
+<td>Что сделать со стоимостью</td>
+<td><code>+</code> прибавить, <code>-</code> вычесть, <code>=</code> заменить</td>
+<td><code>-</code></td>
+</tr>
+<tr>
+<td>Модификация: значение</td>
+<td>Число для действия</td>
+<td>Число</td>
+<td><code>200</code></td>
+</tr>
+<tr>
+<td>Модификация: источник</td>
+<td>В каких единицах задано значение</td>
+<td><code>0</code> — руб., <code>1</code> — процент от суммы заказа, <code>2</code> — процент от суммы товаров, <code>3</code> — процент от суммы доставки, <code>4</code> — руб. за 1 кг веса заказа</td>
+<td><code>0</code> — руб.</td>
+</tr>
+</tbody>
+</table>
+<p>Примеры:</p>
+<ul>
+<li>Скидка 200 руб на доставку при заказе от 5000 руб: действие <code>-</code>, значение <code>200</code>, источник <code>0</code> — руб., стоимость <code>0</code> — заказа, от <code>5000</code>.</li>
+<li>Наценка 10 % от суммы товаров для оптовиков: действие <code>+</code>, значение <code>10</code>, источник <code>2</code> — процент от суммы товаров, группа «Оптовики».</li>
+<li>Доставка 50 руб за каждый кг веса: действие <code>=</code>, значение <code>50</code>, источник <code>4</code> — руб. за 1 кг веса заказа.</li>
+</ul>
+<h3 id="tab-otpravlenie">5. Отправление</h3>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Город отгрузки</td>
+<td>Город, из которого отправляются заказы</td>
+<td>Автодополнение из СДЭК. В поле показывается название, в скрытом поле хранится код города</td>
+<td><code>Санкт-Петербург</code></td>
+</tr>
+<tr>
+<td>Учитывать регион при определении города</td>
+<td>Различать одноимённые города по региону</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+<tr>
+<td>Тип заказа</td>
+<td>Тип заказа для API СДЭК</td>
+<td><code>1</code> — Интернет-магазин, <code>2</code> — Доставка; по умолчанию <code>1</code></td>
+<td>Интернет-магазин</td>
+</tr>
+<tr>
+<td>Префикс номера заказа</td>
+<td>Добавляется к номеру заказа при отправке в СДЭК</td>
+<td>Текст до 30 символов, по умолчанию пусто</td>
+<td><code>TEST-</code> даст номер <code>TEST-19</code></td>
+</tr>
+<tr>
+<td>Код офиса отправки</td>
+<td>Код офиса СДЭК, куда вы привозите посылки</td>
+<td>Строка. Если пусто, используется город и адрес забора</td>
+<td><code>MSK159</code></td>
+</tr>
+<tr>
+<td>Адрес забора</td>
+<td>Адрес, откуда курьер забирает посылки</td>
+<td>Строка. Нужен, если не указан код офиса отправки</td>
+<td><code>Москва, ул. Тверская, 1</code></td>
+</tr>
+<tr>
+<td>Отправитель: имя</td>
+<td>Имя отправителя</td>
+<td>Строка</td>
+<td><code>Иван Петров</code></td>
+</tr>
+<tr>
+<td>Отправитель: телефон</td>
+<td>Телефон отправителя</td>
+<td>Строка</td>
+<td><code>+7 999 123-45-67</code></td>
+</tr>
+<tr>
+<td>Коды оплаты при получении</td>
+<td>Способы оплаты, при которых заказ уходит с наложенным платежом</td>
+<td>Коды через запятую, по умолчанию <code>cod,sdek_v2_cod</code></td>
+<td><code>cod</code></td>
+</tr>
+<tr>
+<td>Копий квитанции</td>
+<td>Сколько копий квитанции печатать</td>
+<td>Число, по умолчанию <code>2</code></td>
+<td><code>2</code></td>
+</tr>
+<tr>
+<td>Формат этикетки</td>
+<td>Размер печатной этикетки</td>
+<td><code>A4</code>, <code>A5</code>, <code>A6</code>, <code>A7</code>; по умолчанию <code>A4</code></td>
+<td><code>A5</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="tab-treking">6. Трекинг</h3>
+<h4 id="nastroiki-sootvetstvie-statusov">Соответствие статусов</h4>
+<p>Таблица строк. Кнопка <strong>«Добавить»</strong> добавляет строку, кнопка с минусом удаляет её.</p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Статус СДЭК</td>
+<td>Статус заказа в СДЭК, который отслеживается</td>
+<td>Список статусов СДЭК</td>
+<td><code>DELIVERED</code> — Вручен</td>
+</tr>
+<tr>
+<td>Статус заказа</td>
+<td>Статус магазина, который ставится заказу</td>
+<td>Список статусов заказов магазина</td>
+<td><code>Выполнен</code></td>
+</tr>
+<tr>
+<td>Уведомить покупателя</td>
+<td>Отправлять письмо при смене статуса</td>
+<td>Флажок</td>
+<td>Включено</td>
+</tr>
+<tr>
+<td>Комментарий</td>
+<td>Текст в историю заказа. Поддерживает подстановки</td>
+<td>Текст</td>
+<td><code>Заказ {cdek_number} получен {date} в {city}</code></td>
+</tr>
+</tbody>
+</table>
+<p>Подстановки комментария: <code>{order_id}</code>, <code>{cdek_number}</code>, <code>{status}</code>, <code>{city}</code>, <code>{date}</code>.</p>
+<h4 id="nastroiki-cron">Cron</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Отслеживать заказы со статусами</td>
+<td>Заказы в каких статусах магазина проверять</td>
+<td>Флажки статусов заказов</td>
+<td><code>Обработка</code>, <code>Отправлен</code></td>
+</tr>
+<tr>
+<td>Отслеживать заказы не старше</td>
+<td>За сколько дней проверять заказы</td>
+<td>Число дней, по умолчанию <code>30</code></td>
+<td><code>14</code></td>
+</tr>
+<tr>
+<td>Ключ безопасности</td>
+<td>Секретный ключ для адресов cron и вебхука</td>
+<td>Генерируется автоматически. Кнопка с иконкой обновления создаёт новый ключ</td>
+<td><code>a1b2c3d4e5f6</code></td>
+</tr>
+<tr>
+<td>Адрес отслеживания статусов</td>
+<td>Готовый адрес для cron</td>
+<td>Только чтение. Вид: <code>https://сайт/index.php?route=extension/shipping/sdek_v2/trackOrderStatus&amp;cron_key=КЛЮЧ</code></td>
+<td>Запуск раз в 15–30 минут</td>
+</tr>
+<tr>
+<td>Адрес обновления пунктов выдачи</td>
+<td>Готовый адрес для cron обновления ПВЗ</td>
+<td>Только чтение. Вид: <code>https://сайт/index.php?route=extension/shipping/sdek_v2/refreshPoints&amp;cron_key=КЛЮЧ</code></td>
+<td>Запуск раз в сутки</td>
+</tr>
+<tr>
+<td>Адрес вебхука СДЭК</td>
+<td>Адрес приёма статусов от СДЭК</td>
+<td>Только чтение. Вид: <code>https://сайт/index.php?route=extension/shipping/sdek_v2/webhook&amp;cron_key=КЛЮЧ</code></td>
+<td>Требует HTTPS</td>
+</tr>
+<tr>
+<td>Кнопка «Подписаться на вебхук»</td>
+<td>Создаёт подписку СДЭК на событие <code>ORDER_STATUS</code></td>
+<td>Кнопка. Нужны сохранённые настройки и HTTPS</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tab-karta">7. Карта</h3>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API-ключ Яндекс Карт</td>
+<td>Ключ для карты выбора ПВЗ</td>
+<td>Строка, по умолчанию пусто</td>
+<td>Ключ из кабинета разработчика Яндекса</td>
+</tr>
+<tr>
+<td>Надпись на кнопке карты</td>
+<td>Текст кнопки открытия карты. Задаётся для каждого языка магазина</td>
+<td>Текст, по умолчанию «Выбрать пункт на карте»</td>
+<td><code>Выбрать на карте</code></td>
+</tr>
+<tr>
+<td>CSS класс кнопки открытия карты</td>
+<td>Классы кнопки</td>
+<td>Текст, по умолчанию <code>btn btn-primary btn-xs</code></td>
+<td><code>btn btn-primary btn-sm</code></td>
+</tr>
+<tr>
+<td>Инлайновый CSS стиль кнопки открытия карты</td>
+<td>Стили кнопки</td>
+<td>Текст, по умолчанию пусто</td>
+<td><code>margin-top: 8px;</code></td>
+</tr>
+<tr>
+<td>CSS класс выпадающего списка пунктов</td>
+<td>Классы списка ПВЗ</td>
+<td>Текст, по умолчанию <code>form-control</code></td>
+<td><code>form-control input-sm</code></td>
+</tr>
+</tbody>
+</table>
+<p>Как получить ключ: откройте кабинет разработчика Яндекса, нажмите «Получить ключ», выберите сервис «JavaScript API и HTTP Геокодер», заполните анкету. Ключ заработает в течение 15 минут.</p>
+<h3 id="tab-otobrazhenie">8. Отображение</h3>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Меню модуля в админке</td>
+<td>Показывать пункт «СДЭК» в левом меню админки</td>
+<td>Включено / Отключено; по умолчанию включено</td>
+<td>Включено</td>
+</tr>
+<tr>
+<td>Показывать в списке тарифов</td>
+<td>Какие тарифы показывать на вкладке «Доставка»</td>
+<td>Флажки тарифов, сгруппированы: «До двери», «В пункт выдачи», «В постамат». Есть кнопки «Выбрать все» и «Снять все». Скрытие не отключает тариф</td>
+<td>Только «Посылка склад-склад» и «Посылка склад-дверь»</td>
+</tr>
+<tr>
+<td>Отображать в списке только заказы со статусами</td>
+<td>Фильтр страницы заказов модуля по статусам магазина</td>
+<td>Флажки статусов заказов</td>
+<td><code>Обработка</code>, <code>Отправлен</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="tab-podderzhka">9. Поддержка</h3>
+<p>Ссылки (не настройки): «Сайт службы доставки» — <a href="https://cdek.ru">https://cdek.ru</a>, «Справочник API СДЭК» — <a href="https://apidoc.cdek.ru/">https://apidoc.cdek.ru/</a>.</p>
+<h4 id="nastroiki-kesh-punktov-vydachi">Кэш пунктов выдачи</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Хранить пункты выдачи, часов</td>
+<td>Через сколько часов список пунктов города обновляется из СДЭК</td>
+<td>Число часов, по умолчанию <code>24</code></td>
+<td><code>12</code></td>
+</tr>
+<tr>
+<td>Счётчики</td>
+<td>«Городов с загруженными пунктами», «Городов в кэше», «Пунктов выдачи в кэше», «Самая старая загрузка»</td>
+<td>Только чтение</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Кнопка «Обновить кэш»</td>
+<td>Загружает пункты выдачи заново</td>
+<td>Кнопка</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Кнопка «Очистить кэш»</td>
+<td>Удаляет кэш городов и пунктов. Данные загрузятся при следующих обращениях</td>
+<td>Кнопка</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-uvedomleniya-ob-oshibkah-api">Уведомления об ошибках API</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Уведомлять об ошибках API</td>
+<td>Отправлять письма об ошибках API</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+<tr>
+<td>Email для уведомлений</td>
+<td>Куда отправлять письма</td>
+<td>Один или несколько адресов через запятую. Письмо об одной ошибке — не чаще раза в 15 минут</td>
+<td><code>admin@example.com, dev@example.com</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="nastroiki-log">Лог</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Логирование</td>
+<td>Записывать запросы и ответы API в лог</td>
+<td>Включено / Отключено</td>
+<td>Включено</td>
+</tr>
+<tr>
+<td>Расширенный лог</td>
+<td>Подробная запись</td>
+<td>Включено / Отключено; по умолчанию отключено</td>
+<td>Отключено</td>
+</tr>
+<tr>
+<td>Кнопка «Загрузить»</td>
+<td>Показать лог в поле ниже</td>
+<td>Кнопка</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Кнопка «Скачать»</td>
+<td>Скачать файл лога</td>
+<td>Кнопка</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Кнопка «Очистить»</td>
+<td>Очистить лог</td>
+<td>Кнопка</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tab-proverka">10. Проверка</h3>
+<p>Тестовые запросы к API СДЭК с сохранёнными логином и ключом. Запросы только читают данные и не создают заказы. Ключи и токены в ответах маскируются.</p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и умолчание</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Стенд</td>
+<td>К какому API обращаться</td>
+<td><code>test</code> — тестовый <code>api.edu.cdek.ru</code>, <code>prod</code> — рабочий <code>api.cdek.ru</code>. По умолчанию определяется по ключам</td>
+<td><code>test</code></td>
+</tr>
+<tr>
+<td>Доступность API и авторизация</td>
+<td>Проверка авторизации</td>
+<td>Кнопка «Проверить»</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Города: Город</td>
+<td>Название города для поиска</td>
+<td>Текст</td>
+<td><code>Москва</code></td>
+</tr>
+<tr>
+<td>Города: Страна (код, необязательно)</td>
+<td>Код страны для поиска</td>
+<td>Текст</td>
+<td><code>RU</code></td>
+</tr>
+<tr>
+<td>Пункты выдачи: Код города СДЭК</td>
+<td>Числовой код города СДЭК</td>
+<td>Число</td>
+<td><code>44</code></td>
+</tr>
+<tr>
+<td>Расчёт тарифа: Код города отправителя</td>
+<td>Код города отправки</td>
+<td>Число</td>
+<td><code>44</code></td>
+</tr>
+<tr>
+<td>Расчёт тарифа: Код города получателя</td>
+<td>Код города получателя</td>
+<td>Число</td>
+<td><code>137</code></td>
+</tr>
+<tr>
+<td>Расчёт тарифа: Вес, кг</td>
+<td>Вес для расчёта</td>
+<td>Число больше 0</td>
+<td><code>1.5</code></td>
+</tr>
+<tr>
+<td>Расчёт тарифа: Габариты, см (Д × Ш × В)</td>
+<td>Длина, ширина, высота</td>
+<td>Три числа</td>
+<td><code>20</code>, <code>15</code>, <code>10</code></td>
+</tr>
+<tr>
+<td>Статус по UUID: UUID заказа</td>
+<td>UUID заказа СДЭК</td>
+<td>Строка</td>
+<td><code>761a602f-b561-4a8e-8370-c27ea399177a</code></td>
+</tr>
+</tbody>
+</table>
+<p>После нажатия «Проверить» показываются HTTP-код, время ответа в миллисекундах, стенд, текст запроса и JSON ответа.</p>
+</section>
+
+<section class="doc-section" aria-labelledby="zakazy">
+<h2 id="zakazy">Заказы</h2>
+<h3 id="zakazy-spisok-zakazov-modulya">Список заказов модуля</h3>
+<p>Откройте <strong>СДЭК → Заказы</strong> в админке или <strong>Расширения → Доставка → СДЭК: доставка и заказы</strong> и перейдите на страницу заказов.</p>
+<p>Фильтры:</p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что ищет</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>№ заказа</td>
+<td>Номер заказа магазина</td>
+<td><code>19</code></td>
+</tr>
+<tr>
+<td>Покупатель</td>
+<td>Имя, фамилия или email покупателя</td>
+<td><code>Иван</code></td>
+</tr>
+<tr>
+<td>Статус заказа</td>
+<td>Статус заказа магазина</td>
+<td><code>Обработка</code></td>
+</tr>
+<tr>
+<td>Статус СДЭК</td>
+<td>Статус СДЭК. Значение «Не отправлен» — заказ ещё не создан в СДЭК</td>
+<td><code>ACCEPTED</code></td>
+</tr>
+<tr>
+<td>СДЭК</td>
+<td>Номер или UUID заказа в СДЭК</td>
+<td><code>761a602f-b561-4a8e-8370-c27ea399177a</code></td>
+</tr>
+<tr>
+<td>Дата</td>
+<td>Дата добавления заказа</td>
+<td><code>18.12.2026</code></td>
+</tr>
+</tbody>
+</table>
+<p>В таблице видны номер заказа, покупатель, статус магазина, сумма, дата, тариф, ПВЗ, номер или UUID в СДЭК и статус СДЭК.</p>
+<p>Массовые действия: «Отправить в СДЭК», «Обновить статусы», «Квитанция», «Этикетка».</p>
+<p>Действия у строки:</p>
+<ul>
+<li>карандаш — открыть форму редактирования отправления;</li>
+<li>обновить статус;</li>
+<li>квитанция и этикетка;</li>
+<li>вызвать курьера;</li>
+<li>удалить заказ в СДЭК (если он уже создан);</li>
+<li>убрать из модуля (если заказ ещё не отправлен).</li>
+</ul>
+<h3 id="zakazy-forma-otpravki">Форма отправки</h3>
+<p>Форма открывается кнопкой отправки или редактирования заказа. В ней можно исправить данные перед отправкой в СДЭК. Кнопка <strong>«Отправить»</strong> создаёт заказ в СДЭК, кнопка <strong>«Отмена»</strong> возвращает к списку.</p>
+<h4 id="zakazy-poluchatel-i-dostavka">Получатель и доставка</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Имя получателя</td>
+<td>Имя получателя заказа</td>
+<td><code>Иван Петров</code></td>
+</tr>
+<tr>
+<td>Телефон получателя</td>
+<td>Телефон получателя</td>
+<td><code>+7 999 123-45-67</code></td>
+</tr>
+<tr>
+<td>Email получателя</td>
+<td>Email получателя</td>
+<td><code>ivan@example.com</code></td>
+</tr>
+<tr>
+<td>Номер заказа в СДЭК</td>
+<td>Уникальный номер заказа в системе магазина. По умолчанию префикс из настроек плюс номер заказа. До 40 символов</td>
+<td><code>TEST-19</code></td>
+</tr>
+<tr>
+<td>Город получателя</td>
+<td>Город доставки. Подсказки приходят из СДЭК, код города хранится в скрытом поле</td>
+<td><code>Москва</code></td>
+</tr>
+<tr>
+<td>Адрес получателя</td>
+<td>Улица, дом, квартира для курьерской доставки</td>
+<td><code>ул. Тверская, 1, кв. 10</code></td>
+</tr>
+<tr>
+<td>Код ПВЗ</td>
+<td>Код пункта выдачи или постамата. Можно ввести вручную или выбрать из списка по городу</td>
+<td><code>MSK159</code></td>
+</tr>
+<tr>
+<td>Тариф</td>
+<td>Код тарифа СДЭК</td>
+<td><code>136</code></td>
+</tr>
+<tr>
+<td>Комментарий</td>
+<td>Комментарий к заказу, до 255 символов</td>
+<td><code>Позвонить за час</code></td>
+</tr>
+<tr>
+<td>Оплата при получении, сумма</td>
+<td>Сумма, которую получатель платит при получении за доставку</td>
+<td><code>350</code></td>
+</tr>
+<tr>
+<td>НДС доставки, %</td>
+<td>Ставка НДС доставки. Можно оставить пустым</td>
+<td><code>20</code></td>
+</tr>
+<tr>
+<td>НДС доставки, сумма</td>
+<td>Сумма НДС доставки. Можно оставить пустым</td>
+<td><code>58.33</code></td>
+</tr>
+<tr>
+<td>Без наложенного платежа</td>
+<td>Отправить заказ без оплаты при получении: оплата товаров и доставки в СДЭК будет нулевой</td>
+<td>Включено для предоплаченного заказа</td>
+</tr>
+</tbody>
+</table>
+<p>Для тарифа в ПВЗ нужен код ПВЗ. Для курьерского тарифа заполните город и адрес, а поле ПВЗ оставьте пустым.</p>
+<h4 id="zakazy-prodavec">Продавец</h4>
+<p>Поля необязательны и передаются в СДЭК, только если заполнены.</p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Название продавца</td>
+<td>Название организации или ИП</td>
+<td><code>ООО «Ромашка»</code></td>
+</tr>
+<tr>
+<td>ИНН продавца</td>
+<td>ИНН продавца</td>
+<td><code>7701234567</code></td>
+</tr>
+<tr>
+<td>Телефон продавца</td>
+<td>Телефон продавца</td>
+<td><code>+7 495 123-45-67</code></td>
+</tr>
+<tr>
+<td>Адрес продавца</td>
+<td>Адрес продавца</td>
+<td><code>Москва, ул. Тверская, 1</code></td>
+</tr>
+<tr>
+<td>Форма собственности</td>
+<td>Форма собственности продавца</td>
+<td><code>ООО</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="zakazy-upakovka-i-mesta">Упаковка и места</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Значения и пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Упаковка</td>
+<td>Как упаковать заказ</td>
+<td><code>single</code> — Одной или несколькими местами; <code>separate</code> — Каждый товар в отдельной упаковке</td>
+</tr>
+<tr>
+<td>Грузовые места: вес</td>
+<td>Вес места в граммах</td>
+<td><code>1200</code></td>
+</tr>
+<tr>
+<td>Грузовые места: длина, ширина, высота</td>
+<td>Габариты места в см</td>
+<td><code>20</code>, <code>15</code>, <code>10</code></td>
+</tr>
+<tr>
+<td>Кнопки «Добавить место» и «Убрать последнее»</td>
+<td>Добавить или удалить грузовое место</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>В режиме отдельных упаковок каждый товар уходит в своё место. Вес места считается как вес товара умножить на количество.</p>
+<h4 id="zakazy-tovary">Товары</h4>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Товар</td>
+<td>Название товара из заказа</td>
+<td><code>Кружка</code></td>
+</tr>
+<tr>
+<td>Артикул</td>
+<td>Артикул для СДЭК, от 1 до 20 символов</td>
+<td><code>MUG-001</code></td>
+</tr>
+<tr>
+<td>Комментарий товара</td>
+<td>Комментарий вместо названия товара, до 255 символов</td>
+<td><code>Кружка белая</code></td>
+</tr>
+<tr>
+<td>Кол-во</td>
+<td>Количество, больше 0</td>
+<td><code>2</code></td>
+</tr>
+<tr>
+<td>Место</td>
+<td>В какое грузовое место входит товар</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td>Вес, г</td>
+<td>Вес за единицу товара в граммах</td>
+<td><code>350</code></td>
+</tr>
+<tr>
+<td>Цена</td>
+<td>Цена за единицу товара</td>
+<td><code>500</code></td>
+</tr>
+<tr>
+<td>Оплата</td>
+<td>Оплата за единицу товара</td>
+<td><code>500</code></td>
+</tr>
+<tr>
+<td>НДС, %</td>
+<td>Ставка НДС за единицу товара. Можно оставить пустым</td>
+<td><code>20</code></td>
+</tr>
+<tr>
+<td>НДС, сумма</td>
+<td>Сумма НДС за единицу товара. Можно оставить пустым</td>
+<td><code>83.33</code></td>
+</tr>
+<tr>
+<td>Габариты места, см</td>
+<td>Длина, ширина и высота места</td>
+<td><code>10</code>, <code>10</code>, <code>12</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="zakazy-servisy-i-proverka">Сервисы и проверка</h4>
+<p>Внизу формы можно отметить дополнительные сервисы СДЭК для этого заказа. Если в заказе есть сохранённые данные запроса, под таблицей показывается блок с JSON.</p>
+<p>Перед отправкой модуль проверяет обязательные поля: имя и телефон получателя, email, город, тариф, ПВЗ или адрес, вес, цену, оплату, НДС и габариты. При ошибке заказ не отправляется, а в форме показывается сообщение.</p>
+<h3 id="zakazy-zanyatyy-nomer-zakaza">Занятый номер заказа</h3>
+<p>СДЭК не принимает два заказа с одним номером в системе магазина. Если номер уже занят, модуль показывает сообщение:</p>
+<blockquote>
+<p>Заказ № N: номер «X» уже используется в СДЭК. Укажите другой номер в поле «Номер заказа в СДЭК» или измените префикс в настройках (вкладка «Отправление»).</p>
+</blockquote>
+<p>Как исправить:</p>
+<ol>
+<li>Укажите другой номер прямо в форме отправки этого заказа.</li>
+<li>Или задайте префикс в настройках, например <code>TEST-</code>, чтобы тестовые заказы не конфликтовали с рабочими.</li>
+</ol>
+<p>Ошибка «номер места уже используется» (<code>error_validate_package_number_not_unique</code>) относится к номеру грузового места, а не заказа, и этим сообщением не считается.</p>
+<h3 id="zakazy-smena-pvz-v-kartochke-zakaza">Смена ПВЗ в карточке заказа</h3>
+<p>В карточке заказа OpenCart (страница редактирования заказа) есть блок <strong>«ПВЗ СДЭК»</strong>. В нём выбирается пункт выдачи по городу заказа. После нажатия «Применить»:</p>
+<ul>
+<li>код ПВЗ сохраняется в заказе OpenCart;</li>
+<li>если заказ уже создан в СДЭК, изменение отправляется в СДЭК;</li>
+<li>при успехе показывается сообщение «ПВЗ заказа № N изменён» или «…заказ в СДЭК обновлён»;</li>
+<li>при ошибке СДЭК показывается «СДЭК не изменил заказ: …», данные в магазине не меняются.</li>
+</ul>
+<p>Блок работает только для заказов с доставкой в ПВЗ или постамат.</p>
+<h3 id="zakazy-nalozhennyy-platezh">Наложенный платёж</h3>
+<p>Коды способов оплаты, при которых заказ уходит с наложенным платежом, задаются в настройках на вкладке <strong>Отправление</strong> (поле «Коды оплаты при получении», например <code>cod</code>). Для предоплаченных заказов используется галочка «Без наложенного платежа»: поля оплаты обнуляются и блокируются. Если снять галочку, вернутся прежние значения.</p>
+<h3 id="zakazy-kvitanciya-etiketka-kurer">Квитанция, этикетка, курьер</h3>
+<ul>
+<li><strong>Квитанция</strong> и <strong>этикетка</strong> открываются для заказов, уже созданных в СДЭК. Формат этикетки задаётся в настройках.</li>
+<li><strong>Вызов курьера</strong> открывает форму заявки:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что задаёт</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Дата забора</td>
+<td>Дата приезда курьера</td>
+<td><code>18.12.2026</code></td>
+</tr>
+<tr>
+<td>Время с</td>
+<td>Начало интервала</td>
+<td><code>10:00</code></td>
+</tr>
+<tr>
+<td>Время до</td>
+<td>Конец интервала</td>
+<td><code>14:00</code></td>
+</tr>
+<tr>
+<td>Комментарий</td>
+<td>Комментарий к заявке, до 255 символов</td>
+<td><code>Позвонить у ворот</code></td>
+</tr>
+<tr>
+<td>Позвонить отправителю</td>
+<td>Флаг «Позвонить отправителю»</td>
+<td>Включено</td>
+</tr>
+</tbody>
+</table>
+<p>После создания показывается сообщение «Заявка на вызов курьера для заказа № N создана».</p>
+<h3 id="zakazy-udalenie">Удаление</h3>
+<ul>
+<li><strong>Удалить в СДЭК</strong> — удаляет заказ в СДЭК и убирает связь с модулем.</li>
+<li><strong>Убрать из модуля</strong> — удаляет запись только в магазине, если заказ ещё не отправлен.</li>
+</ul>
+</section>
+
+<section class="doc-section" aria-labelledby="treking">
+<h2 id="treking">Трекинг и cron</h2>
+<h3 id="treking-sootvetstvie-statusov">Соответствие статусов</h3>
+<p>На вкладке <strong>Трекинг</strong> настройте таблицу: статус СДЭК → статус заказа магазина. Для каждой строки можно включить уведомление покупателя и задать комментарий к истории заказа.</p>
+<p>В комментарии доступны подстановки:</p>
+<ul>
+<li><code>{order_id}</code> — номер заказа;</li>
+<li><code>{cdek_number}</code> — номер заказа СДЭК;</li>
+<li><code>{status}</code> — название статуса СДЭК;</li>
+<li><code>{city}</code> — город статуса;</li>
+<li><code>{date}</code> — дата статуса.</li>
+</ul>
+<p>Когда заказ получает статус СДЭК, ему ставится выбранный статус магазина. Один статус СДЭК применяется один раз.</p>
+<h3 id="treking-obnovlenie-statusov-po-cron">Обновление статусов по cron</h3>
+<ol>
+<li>На вкладке <strong>Трекинг → Cron</strong> выберите статусы заказов, которые нужно отслеживать.</li>
+<li>Укажите, за сколько дней отслеживать заказы (по умолчанию 30).</li>
+<li>Сохраните настройки.</li>
+<li>Скопируйте адрес <strong>«Адрес отслеживания статусов»</strong> и добавьте его в cron магазина. Рекомендуемый запуск — раз в 15–30 минут.</li>
+</ol>
+<p>Адрес имеет вид:</p>
+<pre><code>https://ваш-сайт/index.php?route=extension/shipping/sdek_v2/trackOrderStatus&amp;cron_key=КЛЮЧ
+</code></pre>
+<p>Ключ безопасности можно перегенерировать кнопкой с иконкой обновления. После смены ключа адрес меняется, и cron нужно обновить.</p>
+<p>За один запуск модуль проверяет не более 100 заказов и соблюдает интервал опроса статусов. Ответ вида <code>OK N</code> означает, что обработано N заказов.</p>
+<h3 id="treking-obnovlenie-punktov-vydachi-po-cron">Обновление пунктов выдачи по cron</h3>
+<p>Кнопка и адрес <strong>«Адрес обновления пунктов выдачи»</strong> обновляют список ПВЗ и постаматов в кэше:</p>
+<pre><code>https://ваш-сайт/index.php?route=extension/shipping/sdek_v2/refreshPoints&amp;cron_key=КЛЮЧ
+</code></pre>
+<p>Обычно хватает ленивого кэша, но этот адрес полезен, если нужно обновлять пункты по расписанию.</p>
+<h3 id="treking-vebhuk-sdek">Вебхук СДЭК</h3>
+<p>В разделе Cron есть поле <strong>«Адрес вебхука СДЭК»</strong> и кнопка <strong>«Подписаться на вебхук»</strong>. Она создаёт подписку СДЭК на событие <code>ORDER_STATUS</code>.</p>
+<p>Условия:</p>
+<ul>
+<li>настройки сохранены, чтобы существовал ключ безопасности;</li>
+<li>адрес магазина доступен СДЭК по HTTPS.</li>
+</ul>
+<p>Вебхук работает без cron, но cron остаётся запасным вариантом: он сам опрашивает статусы заказов.</p>
+<h3 id="treking-ruchnoe-obnovlenie">Ручное обновление</h3>
+<p>Кнопка <strong>«Обновить статусы»</strong> на странице заказов модуля запускает проверку выбранных заказов сразу. Кнопка обновления у строки заказа обновляет статус одного заказа.</p>
+</section>
+
+<section class="doc-section" aria-labelledby="vitrina">
+<h2 id="vitrina">Витрина</h2>
+<h3 id="vitrina-raschet-dostavki">Расчёт доставки</h3>
+<p>Модуль запрашивает тарифы СДЭК по городу отправки и городу покупателя, весу и габаритам заказа. В списке показываются только включённые тарифы.</p>
+<p>Порядок расчёта стоимости:</p>
+<ol>
+<li>Стоимость тарифа от СДЭК.</li>
+<li>Наценка или скидка из вкладки <strong>Доставка → Цена доставки</strong> (отдельно для ПВЗ и постаматов, отдельно для курьера).</li>
+<li>Бесплатная доставка от суммы товаров в корзине (если порог задан).</li>
+<li>Правила цены из вкладки <strong>Правила → Правила цены</strong>: они меняют стоимость после наценок и бесплатной доставки.</li>
+<li>Ограничения из вкладки <strong>Правила → Ограничения</strong>: правило может скрыть тариф или, наоборот, показывать его только при выполнении условий.</li>
+</ol>
+<p>Также учитываются запас к сроку доставки, планируемая дата отправки, округление, фильтр по магазинам, минимальный и максимальный вес и сумма заказа.</p>
+<p>Товары с отключённой доставкой не участвуют в расчёте. Если у товара не заполнены вес или габариты, используются резервные значения из вкладки <strong>Расчёт и упаковка</strong>.</p>
+<h3 id="vitrina-vybor-pvz-i-karta">Выбор ПВЗ и карта</h3>
+<p>Для тарифов в ПВЗ и постамат покупатель выбирает пункт выдачи:</p>
+<ul>
+<li>выпадающим списком по городу;</li>
+<li>или на Яндекс Карте (кнопка открытия карты в способе доставки).</li>
+</ul>
+<p>После выбора показываются название и цена способа доставки, а под ними — кнопка выбора и адрес ПВЗ. Для карты нужен API-ключ Яндекс Карт на вкладке <strong>Карта</strong>. Без ключа карта работает в ограниченном режиме, а список пунктов остаётся доступным.</p>
+<p>При оформлении заказа модуль проверяет, что для тарифа в ПВЗ или постамат пункт выбран. Если пункт не выбран, показывается сообщение «выберите пункт выдачи», и заказ не создаётся. Проверка работает в стандартном оформлении и, если установлен Simple, на странице Simple.</p>
+<h3 id="vitrina-gorod-pokupatelya">Город покупателя</h3>
+<p>Город определяется по адресу доставки. Если в базе есть одноимённые города из разных регионов, включите <strong>«Учитывать регион при определении города»</strong> в настройках. Регион и страна магазина ограничивают подсказки города.</p>
+<p>Если город не найден или API недоступен, способы доставки не показываются или показывается заглушка, без ошибок PHP.</p>
+<h3 id="vitrina-kesh-gorodov-i-pvz">Кэш городов и ПВЗ</h3>
+<p>Города, регионы и пункты выдачи загружаются из СДЭК по мере обращений покупателей и сохраняются в базе. Полной загрузки справочника вручную не нужно. Первый запрос пунктов для нового города занимает больше времени, повторный берётся из кэша. Срок хранения пунктов задаётся в настройках на вкладке <strong>Поддержка → Кэш пунктов выдачи</strong> (по умолчанию 24 часа). Если СДЭК не отвечает, показываются последние сохранённые пункты.</p>
+<h3 id="vitrina-zaglushka-dostavka-nevozmozhna">Заглушка «доставка невозможна»</h3>
+<p>Способ <code>sdek_v2.sdek_v2_empty</code> показывается, когда доставка недоступна. На вкладке <strong>Доставка → Заглушка</strong> можно:</p>
+<ul>
+<li>включить или отключить заглушку;</li>
+<li>запретить оформление заказа без доставки;</li>
+<li>задать заголовок и стоимость.</li>
+</ul>
+<h3 id="vitrina-ogranicheniya-i-pravila">Ограничения и правила</h3>
+<ul>
+<li><strong>Ограничения заказа</strong> (вкладка «Правила»): минимальный и максимальный вес, минимальная и максимальная сумма заказа, исключённые города.</li>
+<li><strong>Ограничения</strong> (вкладка «Правила»): скрыть тариф или показывать только при условии по группе покупателей, геозоне, стране, региону, городу, весу и сумме заказа. Логика «И» или «ИЛИ».</li>
+<li><strong>Правила цены</strong>: наценка или скидка по тарифу, группе покупателей, геозоне, стране, региону, городу, весу, стоимости доставки, порядок вывода и модификация.</li>
+</ul>
+<h3 id="vitrina-simple">Simple</h3>
+<p>Если используется Simple checkout, модуль проверяет выбор ПВЗ и показывает описание выбранного способа доставки. В настройках есть автодополнение городов для Simple.</p>
+</section>
+
+<section class="doc-section" aria-labelledby="oshibki">
+<h2 id="oshibki">Ошибки и проверка</h2>
+<h3 id="oshibki-nomer-zakaza-uzhe-ispolzuetsya">Номер заказа уже используется</h3>
+<p>Сообщение:</p>
+<blockquote>
+<p>Заказ № N: номер «X» уже используется в СДЭК. Укажите другой номер в поле «Номер заказа в СДЭК» или измените префикс в настройках (вкладка «Отправление»).</p>
+</blockquote>
+<p>Причина: в СДЭК уже есть заказ с таким номером. Модуль определяет это по коду ошибки <code>error_validate_im_dep_number_has_already_had_integration</code> и тексту ответа.</p>
+<p>Решение:</p>
+<ul>
+<li>изменить номер в поле <strong>«Номер заказа в СДЭК»</strong> в форме отправки;</li>
+<li>или задать префикс на вкладке <strong>Отправление → Префикс номера заказа</strong>.</li>
+</ul>
+<p>Проверить занятость номера можно запросом <code>GET https://api.cdek.ru/v2/orders?im_number=N</code>: HTTP 200 — номер занят, HTTP 400 с кодом <code>v2_order_not_found</code> — номер свободен. Для тестового контура используйте <code>api.edu.cdek.ru</code>. Тестовый и рабочий стенды не должны пересекаться номерами заказов.</p>
+<p>Ошибка <code>error_validate_package_number_not_unique</code> относится к номеру грузового места, а не заказа. Для неё сообщение о занятом номере заказа не показывается.</p>
+<h3 id="oshibki-vyberite-punkt-vydachi">Выберите пункт выдачи</h3>
+<p>Сообщение появляется при оформлении заказа с тарифом в ПВЗ или постамат, если пункт не выбран. Выберите пункт в списке или на карте. Для Simple повторите выбор на странице Simple.</p>
+<h3 id="oshibki-net-sposobov-dostavki-na-vitrine">Нет способов доставки на витрине</h3>
+<p>Проверьте по порядку:</p>
+<ol>
+<li>Статус модуля включён, магазин входит в список магазинов модуля.</li>
+<li>Логин и ключ API подходят к выбранному стенду; на вкладке <strong>Проверка</strong> запустите «Доступность API и авторизация».</li>
+<li>Вкладка <strong>Доставка</strong>: нужные тарифы включены.</li>
+<li>Вкладка <strong>Правила</strong>: ограничения и правила цены не скрывают тариф, город не в списке исключённых.</li>
+<li>Вес и сумма заказа попадают в минимальные и максимальные границы.</li>
+<li>Город покупателя и города отгрузки определены; есть кэш пунктов выдачи для города.</li>
+<li>Товары не отключены от доставки.</li>
+</ol>
+<h3 id="oshibki-karta-ne-otkryvaetsya">Карта не открывается</h3>
+<p>Укажите API-ключ Яндекс Карт на вкладке <strong>Карта</strong>. Ключ бесплатный, сервис «JavaScript API и HTTP Геокодер», выдаётся в кабинете разработчика Яндекса и начинает работать в течение 15 минут. Без ключа карта работает в ограниченном режиме.</p>
+<h3 id="oshibki-oshibki-api-i-http-5xx">Ошибки API и HTTP 5xx</h3>
+<ul>
+<li>Включите <strong>Логирование</strong> и при необходимости <strong>Расширенный лог</strong> на вкладке <strong>Поддержка</strong>.</li>
+<li>Откройте блок <strong>Лог</strong> и нажмите «Загрузить».</li>
+<li>Включите уведомления об ошибках API на email: письмо об одной ошибке приходит не чаще раза в 15 минут.</li>
+<li>Ошибки HTTP 500 от СДЭК означают проблему на стороне СДЭК. Повторите попытку позже и проверьте заказ в личном кабинете СДЭК.</li>
+</ul>
+<p>Для проверки ответа без отправки заказа используйте вкладку <strong>Проверка</strong>: доступность API, города, пункты выдачи, расчёт тарифа, статус по UUID. Запросы только читают данные, ключи и токены маскируются.</p>
+<h3 id="oshibki-smena-pvz-ne-primenilas">Смена ПВЗ не применилась</h3>
+<p>В карточке заказа нажмите «Применить» в блоке «ПВЗ СДЭК». Если СДЭК вернул ошибку, показывается «СДЭК не изменил заказ: …», а данные магазина остаются прежними. Повторите попытку позже или проверьте заказ в личном кабинете СДЭК.</p>
+<h3 id="oshibki-na-servere-net-zaprosov-k-sdek">На сервере нет запросов к СДЭК</h3>
+<p>Проверьте, что на сервере установлены корневые сертификаты (CA). Без них запросы к <code>api.cdek.ru</code> и <code>api.edu.cdek.ru</code> не проходят.</p>
+<h3 id="oshibki-kuda-soobschat-ob-oshibke">Куда сообщать об ошибке</h3>
+<p>Пришлите текст ошибки из <code>system/storage/logs/error.log</code> или из лога модуля, шаг воспроизведения и скриншот. Автор модуля: <a href="https://opencartforum.com.ru/">https://opencartforum.com.ru/</a>.</p>
+</section>
+    </main>
+  </div>
+  <script>
+    (function () {
+      'use strict';
+
+      var sidebar = document.getElementById('sidebar');
+      var toggle = document.getElementById('menuToggle');
+      var toc = document.getElementById('toc');
+      var mq = window.matchMedia('(max-width: 980px)');
+
+      var tables = document.querySelectorAll('.content table');
+      Array.prototype.forEach.call(tables, function (table) {
+        var headCells = table.querySelectorAll('thead th');
+        if (!headCells.length) {
+          return;
+        }
+        var labels = Array.prototype.map.call(headCells, function (th) {
+          return th.textContent.trim();
+        });
+        Array.prototype.forEach.call(table.querySelectorAll('tbody tr'), function (row) {
+          Array.prototype.forEach.call(row.children, function (cell, index) {
+            if (cell.tagName === 'TD' && labels[index] && !cell.hasAttribute('data-label')) {
+              cell.setAttribute('data-label', labels[index]);
+            }
+          });
+        });
+        table.classList.add('docs-cards');
+      });
+
+      function closeMenu() {
+        if (!sidebar.classList.contains('open')) {
+          return;
+        }
+        sidebar.classList.remove('open');
+        document.body.classList.remove('menu-open');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.textContent = 'Содержание';
+      }
+
+      function openMenu() {
+        document.documentElement.style.setProperty('--header-h', sidebar.offsetHeight + 'px');
+        sidebar.classList.add('open');
+        document.body.classList.add('menu-open');
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.textContent = 'Закрыть';
+      }
+
+      toggle.addEventListener('click', function () {
+        if (sidebar.classList.contains('open')) {
+          closeMenu();
+        } else {
+          openMenu();
+        }
+      });
+
+      toc.addEventListener('click', function (event) {
+        if (event.target.closest('a')) {
+          closeMenu();
+        }
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          closeMenu();
+        }
+      });
+
+      function onBreakpointChange() {
+        if (!mq.matches) {
+          closeMenu();
+        }
+      }
+
+      if (mq.addEventListener) {
+        mq.addEventListener('change', onBreakpointChange);
+      } else if (mq.addListener) {
+        mq.addListener(onBreakpointChange);
+      }
+
+      var headings = Array.prototype.slice.call(document.querySelectorAll('.content h2[id], .content h3[id^="tab-"]'));
+      var links = Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'));
+      var linkById = {};
+
+      links.forEach(function (link) {
+        var id = link.getAttribute('href').slice(1);
+        if (!linkById[id]) {
+          linkById[id] = [];
+        }
+        linkById[id].push(link);
+      });
+
+      var lastActive = null;
+
+      function setActive(id) {
+        if (id === lastActive) {
+          return;
+        }
+        lastActive = id;
+        links.forEach(function (link) {
+          link.classList.remove('active');
+          link.removeAttribute('aria-current');
+        });
+        var topId = id;
+        if (id && id.indexOf('tab-') === 0) {
+          topId = 'nastroiki';
+        }
+        var activeLinks = [];
+        if (topId && linkById[topId]) {
+          activeLinks = activeLinks.concat(linkById[topId]);
+        }
+        if (id && id.indexOf('tab-') === 0 && linkById[id]) {
+          activeLinks = activeLinks.concat(linkById[id]);
+        }
+        activeLinks.forEach(function (link) {
+          link.classList.add('active');
+          link.setAttribute('aria-current', 'true');
+        });
+      }
+
+      function updateActive() {
+        if (!headings.length) {
+          return;
+        }
+        var offset = mq.matches ? 86 : 24;
+        var current = headings[0].id;
+        for (var i = 0; i < headings.length; i++) {
+          if (headings[i].getBoundingClientRect().top <= offset) {
+            current = headings[i].id;
+          } else {
+            break;
+          }
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+          current = headings[headings.length - 1].id;
+        }
+        setActive(current);
+      }
+
+      var ticking = false;
+
+      window.addEventListener('scroll', function () {
+        if (ticking) {
+          return;
+        }
+        ticking = true;
+        window.requestAnimationFrame(function () {
+          ticking = false;
+          updateActive();
+        });
+      }, { passive: true });
+
+      window.addEventListener('resize', updateActive);
+      window.addEventListener('hashchange', function () {
+        window.setTimeout(updateActive, 50);
+      });
+
+      updateActive();
+    })();
+  </script>
+</body>
+</html>
