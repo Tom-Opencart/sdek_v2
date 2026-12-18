@@ -5,6 +5,7 @@ $_['order_service_codes'] = ['TRYING_ON', 'PART_DELIV', 'BAN_ATTACHMENT_INSPECTI
 $_['type']           = 'shipping';
 $_['api_service']    = 'https://cdek.ru';
 $_['api_docs']       = 'https://apidoc.cdek.ru/';
+$_['module_docs']    = 'https://tom-opencart.github.io/sdek_v2/';
 $_['api_url']        = 'https://api.cdek.ru/v2/';
 $_['api_url_test']   = 'https://api.edu.cdek.ru/v2/';
 $_['map']            = 'https://api-maps.yandex.ru/2.1?lang=ru_RU&apikey=';

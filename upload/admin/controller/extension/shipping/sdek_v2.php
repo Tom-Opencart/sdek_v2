@@ -136,6 +136,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			'text_none',
 			'text_delivery',
 			'text_api_docs',
+			'text_module_docs',
 			'text_kg',
 			'text_sm',
 			'text_rub',
@@ -462,6 +463,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$data['version'] = $this->statics->get('version');
 		$data['api_service'] = $this->statics->get('api_service');
 		$data['api_docs'] = $this->statics->get('api_docs');
+		$data['module_docs'] = $this->statics->get('module_docs');
 
 		$data['cache_stats'] = $this->{$this->sdek->getModel()}->getCacheStats();
 

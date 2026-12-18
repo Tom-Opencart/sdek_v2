@@ -26,6 +26,12 @@ class ControllerCommonSdekV2Menu extends Controller {
 		);
 
 		$children[] = array(
+			'name'     => '<span class="fa fa-file-text-o fa-fw"></span> Документация<script>var s=document.currentScript.parentNode;s.target="_blank";s.rel="noopener";</script>',
+			'href'     => 'https://tom-opencart.github.io/sdek_v2/',
+			'children' => array()
+		);
+
+		$children[] = array(
 			'name'     => '<span class="fa fa-book fa-fw"></span> Документация API<script>var s=document.currentScript.parentNode;s.target="_blank";s.rel="noopener";</script>',
 			'href'     => 'https://apidoc.cdek.ru/',
 			'children' => array()
