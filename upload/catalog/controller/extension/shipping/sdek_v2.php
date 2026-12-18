@@ -344,6 +344,10 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$rules = $this->config->get($prefix . '_trackings');
 		$names = $this->statics->get('order_statuses');
 		$row = $model->getExportOrder($order_id);
+		$cdek_number = $row ? trim((string)$row['cdek_number']) : '';
+		$tracking_url = $cdek_number !== '' ? 'https://www.cdek.ru/ru/tracking/?order_id=' . rawurlencode($cdek_number) : '';
+		$pvz_code = $row ? trim((string)$row['delivery_point']) : '';
+		$pvz_address = ($row && $pvz_code !== '') ? trim((string)$model->getPointAddress((int)$row['to_location_code'], $pvz_code)) : '';
 
 		$this->load->model('checkout/order');
 
@@ -352,9 +356,12 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 				foreach ($rules as $rule) {
 					if (isset($rule['shipping_status']) && $rule['shipping_status'] === $status['code'] && !empty($rule['order_status'])) {
 						$comment = strtr((string)(isset($rule['comment']) ? $rule['comment'] : ''), [
-							'{order_id}'    => $order_id,
-							'{cdek_number}' => $row ? $row['cdek_number'] : '',
-							'{status}'      => $status['description'] !== '' ? $status['description'] : (isset($names[$status['code']]) ? $names[$status['code']] : $status['code']),
+							'{order_id}'     => $order_id,
+							'{cdek_number}'  => $cdek_number,
+							'{tracking_url}' => $tracking_url,
+							'{pvz_code}'     => $pvz_code,
+							'{pvz_address}'  => $pvz_address,
+							'{status}'       => $status['description'] !== '' ? $status['description'] : (isset($names[$status['code']]) ? $names[$status['code']] : $status['code']),
 							'{city}'        => $status['city_name'],
 							'{date}'        => $status['date'],
 						]);
