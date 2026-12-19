@@ -34,15 +34,35 @@
         $('body').append(modal);
     }
 
+    function isSimpleCheckout() {
+        return $('[id^="simplecheckout_form_"]').length > 0 || $('#simplecheckout_shipping').length > 0;
+    }
+
+    function isOcheckout() {
+        return $('#ocheckout-form').length > 0 && $('#ock-shipping-block').length > 0;
+    }
+
+    function isUnishopCheckout() {
+        return $('#unicheckout').length > 0 && $('.unicheckout__shipping').length > 0;
+    }
+
+    function addCheckedMethod(result, value) {
+        value = String(value || '');
+
+        if (value.indexOf('sdek_v2.') === 0 && result.indexOf(value) === -1) {
+            result.push(value);
+        }
+    }
+
     function getCheckedMethods() {
         var result = [];
 
         $('input[name="shipping_method"]').each(function () {
-            var value = String($(this).val() || '');
+            addCheckedMethod(result, $(this).val());
+        });
 
-            if (value.indexOf('sdek_v2.') === 0) {
-                result.push(value);
-            }
+        $('select[name="shipping_method"]').each(function () {
+            addCheckedMethod(result, $(this).val());
         });
 
         return result;
@@ -172,6 +192,26 @@
     }
 
     function updateCheckoutState() {
+        if (isOcheckout()) {
+            syncOcheckoutPickup();
+            return;
+        }
+
+        if (isSimpleCheckout() && typeof window.reloadAll === 'function') {
+            window.reloadAll();
+            return;
+        }
+
+        if (isUnishopCheckout()) {
+            if (typeof window.uniCheckoutUpdate === 'function') {
+                window.uniCheckoutUpdate();
+            } else if (typeof window.uniShippingUpdate === 'function') {
+                window.uniShippingUpdate();
+            }
+
+            return;
+        }
+
         if (typeof window.reloadAll === 'function') {
             window.reloadAll();
         }
@@ -210,7 +250,237 @@
     }
 
     function hideDialog() {
-        $('#' + MODAL_ID).modal('hide');
+        var dialog = $('#' + MODAL_ID);
+
+        if (dialog.length && typeof dialog.modal === 'function') {
+            dialog.modal('hide');
+        }
+    }
+
+    var ocheckoutSeq = 0;
+
+    function ensureOcheckoutBox(block) {
+        var box = document.getElementById('sdek_v2_ocheckout_pickup');
+
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'sdek_v2_ocheckout_pickup';
+            box.className = 'ock-field sdek_v2_ocheckout_pickup';
+            box.style.display = 'none';
+        }
+
+        if (block && block.parentNode && box.previousSibling !== block) {
+            block.parentNode.insertBefore(box, block.nextSibling);
+        }
+
+        return box;
+    }
+
+    function hideOcheckoutBox(box) {
+        if (!box) {
+            return;
+        }
+
+        box.style.display = 'none';
+        box.innerHTML = '';
+    }
+
+    function syncOcheckoutPickup() {
+        if (!isOcheckout()) {
+            return;
+        }
+
+        var block = document.getElementById('ock-shipping-block');
+
+        if (!block) {
+            return;
+        }
+
+        var box = ensureOcheckoutBox(block);
+        var checked = $('input[name="shipping_method"]:checked').val() || '';
+        var seq = ++ocheckoutSeq;
+
+        if (checked.indexOf('sdek_v2.') !== 0) {
+            hideOcheckoutBox(box);
+            return;
+        }
+
+        $.ajax({
+            url: 'index.php?route=extension/shipping/sdek_v2/pickupState',
+            type: 'post',
+            data: { code: checked },
+            dataType: 'json',
+            success: function (response) {
+                if (seq !== ocheckoutSeq) {
+                    return;
+                }
+
+                if (!response || !response.html) {
+                    hideOcheckoutBox(box);
+                    return;
+                }
+
+                box.innerHTML = response.html;
+                box.style.display = '';
+                ensureOcheckoutBox(block);
+            },
+            error: function () {
+                if (seq === ocheckoutSeq) {
+                    hideOcheckoutBox(box);
+                }
+            }
+        });
+    }
+
+    var pickupFallbackSeq = 0;
+    var pickupFallbackKey = '';
+
+    function getPickupFallbackBox() {
+        var box = document.getElementById('sdek_v2_pickup_box');
+
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'sdek_v2_pickup_box';
+            box.className = 'sdek_v2_pickup_box';
+            box.style.display = 'none';
+        }
+
+        return box;
+    }
+
+    function hidePickupFallbackBox(box) {
+        pickupFallbackSeq++;
+
+        if (box) {
+            box.style.display = 'none';
+            box.innerHTML = '';
+        }
+
+        pickupFallbackKey = '';
+    }
+
+    function hasPickupControl(scope) {
+        return scope.length > 0 && scope.find('.sdek-pvz').length > 0;
+    }
+
+    function getPickupFallbackState() {
+        var input = $('input[name="shipping_method"]:checked').first();
+
+        if (input.length) {
+            var label = input.closest('label');
+            var item = (label.length ? label : input).closest('.radio, .shipping-method__item');
+
+            return {
+                code: String(input.val() || ''),
+                anchor: item.length ? item : label,
+                existing: hasPickupControl(item) || hasPickupControl(item.next('.form-group')) || label.next('.sdek-pvz').length > 0,
+                disabled: input.is(':disabled')
+            };
+        }
+
+        var select = $('select[name="shipping_method"]').first();
+
+        if (select.length) {
+            var block = select.closest('.simplecheckout-block');
+            var description = block.length ? block.find('.simplecheckout-methods-description').first() : $();
+
+            return {
+                code: String(select.val() || ''),
+                anchor: description.length ? description : select,
+                existing: hasPickupControl(description) || hasPickupControl(select.closest('.form-group')),
+                disabled: select.find('option:selected').is(':disabled')
+            };
+        }
+
+        return { code: '', anchor: $(), existing: false, disabled: false };
+    }
+
+    function syncPickupFallback(force) {
+        if (isOcheckout()) {
+            return;
+        }
+
+        var box = getPickupFallbackBox();
+        var state = getPickupFallbackState();
+
+        if (!state.code || state.disabled || state.existing || state.code.indexOf('sdek_v2.') !== 0) {
+            hidePickupFallbackBox(box);
+            return;
+        }
+
+        if (!force && state.code === pickupFallbackKey && box.parentNode) {
+            if ($(state.anchor).next(box)[0] !== box) {
+                $(state.anchor).after(box);
+            }
+
+            return;
+        }
+
+        var seq = ++pickupFallbackSeq;
+        var code = state.code;
+        var anchor = state.anchor;
+
+        $.ajax({
+            url: 'index.php?route=extension/shipping/sdek_v2/pickupState',
+            type: 'post',
+            data: { code: code },
+            dataType: 'json',
+            success: function (response) {
+                if (seq !== pickupFallbackSeq) {
+                    return;
+                }
+
+                if (!response || !response.html) {
+                    hidePickupFallbackBox(box);
+                    return;
+                }
+
+                if (!$.contains(document, anchor[0])) {
+                    box.style.display = 'none';
+                    box.innerHTML = '';
+                    pickupFallbackKey = '';
+                    return;
+                }
+
+                box.innerHTML = response.html;
+                box.style.display = '';
+                $(anchor).after(box);
+                pickupFallbackKey = code;
+            },
+            error: function () {
+                if (seq === pickupFallbackSeq) {
+                    hidePickupFallbackBox(box);
+                }
+            }
+        });
+    }
+
+    function selectShippingMethod(code) {
+        $('input[name="shipping_method"]').filter(function () {
+            return $(this).val() === code && !$(this).is(':disabled');
+        }).prop('checked', true);
+
+        var select = $('select[name="shipping_method"]');
+
+        if (select.length) {
+            var option = select.find('option').filter(function () {
+                return $(this).val() === code && !$(this).is(':disabled');
+            });
+
+            if (option.length) {
+                select.val(code);
+            }
+        }
+    }
+
+    function findPickupRadio(control, label) {
+        var radio = label.closest('.radio, .shipping-method__item').find('input[name="shipping_method"]');
+
+        if (!radio.length) {
+            radio = control.closest('.form-group').prev('.radio').find('input[name="shipping_method"]');
+        }
+
+        return radio;
     }
 
     function movePickupControls() {
@@ -219,6 +489,37 @@
             var label = control.closest('label');
 
             if (!label.length) {
+                var select = $('select[name="shipping_method"]').first();
+
+                if (select.length && select.find('option:selected').is(':disabled')) {
+                    control.remove();
+                }
+
+                return;
+            }
+
+            var radio = findPickupRadio(control, label);
+
+            if (radio.length && radio.is(':disabled')) {
+                control.remove();
+                return;
+            }
+
+            if (isSimpleCheckout() && label.closest('.form-group').length) {
+                control.detach();
+                label.after(control);
+
+                if (!label.text().trim() && !label.find('img, input').length) {
+                    label.remove();
+                }
+
+                return;
+            }
+
+            if (isUnishopCheckout()) {
+                control.detach();
+                label.after(control);
+
                 return;
             }
 
@@ -234,10 +535,17 @@
     window.sdek_v2_show_map = function (city_code, variant, type) {
         currentVariant = variant;
 
+        var variants = getCheckedMethods();
+        var method = 'sdek_v2.sdek_v2_' + variant;
+
+        if (variant && variants.indexOf(method) === -1) {
+            variants.push(method);
+        }
+
         $.ajax({
             url: 'index.php?route=extension/shipping/sdek_v2/getMap',
             type: 'post',
-            data: 'variants=' + getCheckedMethods().join(',') + '&city_code=' + encodeURIComponent(city_code),
+            data: 'variants=' + variants.join(',') + '&city_code=' + encodeURIComponent(city_code),
             dataType: 'json',
             success: function (response) {
                 if (response && response.data && response.data.features && response.data.features.length) {
@@ -260,15 +568,50 @@
                     currentVariant = variant;
                 }
 
-                if (currentVariant !== null) {
-                    $('input[value="sdek_v2.sdek_v2_' + currentVariant + '"]').prop('checked', true);
+                if (currentVariant !== null && currentVariant !== '') {
+                    selectShippingMethod('sdek_v2.sdek_v2_' + currentVariant);
+                }
+
+                if (isOcheckout()) {
+                    var radio = currentVariant !== null && currentVariant !== ''
+                        ? $('input[name="shipping_method"][value="sdek_v2.sdek_v2_' + currentVariant + '"]:checked')
+                        : $();
+
+                    if (radio.length) {
+                        radio[0].dispatchEvent(new Event('change', { bubbles: true }));
+                    } else {
+                        syncOcheckoutPickup();
+                    }
+
+                    return;
                 }
 
                 updateCheckoutState();
+                syncPickupFallback(true);
             }
         });
     };
 
-    $(document).ajaxComplete(movePickupControls);
+    $(document).ajaxComplete(function (event, xhr, settings) {
+        movePickupControls();
+
+        if (settings && settings.url && String(settings.url).indexOf('route=extension/shipping/sdek_v2/pickupState') !== -1) {
+            return;
+        }
+
+        syncPickupFallback();
+    });
     $(movePickupControls);
+    $(document).on('change', 'input[name="shipping_method"], select[name="shipping_method"]', function () {
+        window.setTimeout(function () {
+            syncPickupFallback();
+        }, 0);
+    });
+    document.addEventListener('ocheckout:updated', function () {
+        syncOcheckoutPickup();
+    });
+    $(function () {
+        syncOcheckoutPickup();
+        syncPickupFallback();
+    });
 })(window, document);

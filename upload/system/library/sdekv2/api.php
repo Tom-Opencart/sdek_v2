@@ -26,6 +26,10 @@ class Api {
 		return $this->getClientId() == 'wqGwiQx0gg8mLtiEKsUinjVSICCjtTEP' && $this->getClientSecret() == 'RmAmgvSgSl1yirlz9QupbzOJVqhCxcP5' ? true : false;
 	}
 
+	public function isTestMode() {
+		return $this->isTest();
+	}
+
 	private function getUrl($method) {
 		return $this->isTest() ? $this->statics->get('api_url_test') . $method : $this->statics->get('api_url') . $method;
 	}
@@ -37,7 +41,7 @@ class Api {
 	private function getToken() {
 		$data = $this->sdek->getCache('token');
 
-		if ($data && $data['expire'] > date('Y-m-d H:i:s')) {
+		if (is_array($data) && isset($data['token'], $data['expire']) && $data['expire'] > date('Y-m-d H:i:s')) {
 			$token = $data['token'];
 		} else {
 			$params = [
@@ -54,14 +58,18 @@ class Api {
 			curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
 			curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
 			curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+			curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+			curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 
-			$result = json_decode(curl_exec($ch), true);
+			$raw = curl_exec($ch);
+			$result = is_string($raw) ? json_decode($raw, true) : null;
 
 			curl_close($ch);
 
 			if (isset($result['access_token'])) {
 				$token = $result['access_token'];
-				$date = new \DateTime('+' . $result['expires_in'] . ' seconds');
+				$expires_in = isset($result['expires_in']) ? (int)$result['expires_in'] : 3600;
+				$date = new \DateTime('+' . $expires_in . ' seconds');
 				$expire = $date->format('Y-m-d H:i:s');
 
 				$this->sdek->sendLog(1, 'token', $params, 'Успешное получение токена api');
@@ -154,7 +162,10 @@ class Api {
 		curl_setopt($ch, CURLOPT_URL, $this->getUrl($path));
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 		curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $http);
+		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
 		curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 
 		if ($body !== null) {
 			$header[] = 'Content-Type: application/json';
@@ -198,6 +209,10 @@ class Api {
 
 	public function createOrder($payload) {
 		return $this->request('orders', 'POST', 'orders', $payload);
+	}
+
+	public function updateOrder($payload) {
+		return $this->request('orders/update', 'PATCH', 'orders', $payload);
 	}
 
 	public function getOrder($uuid) {

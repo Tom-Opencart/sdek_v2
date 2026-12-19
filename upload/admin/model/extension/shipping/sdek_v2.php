@@ -21,6 +21,43 @@ class ModelExtensionShippingSdekV2 extends Model {
 		return $this->locator->getCityName($city_code);
 	}
 
+	public function findCityCode($city, $zone_id = 0, $country_id = 0) {
+		$city = trim((string)$city);
+
+		if ($city === '') {
+			return 0;
+		}
+
+		$iso_code_2 = '';
+
+		if ($country_id) {
+			$query = $this->db->query("SELECT iso_code_2 FROM `" . DB_PREFIX . "country` WHERE country_id = '" . (int)$country_id . "'");
+
+			if ($query->num_rows) {
+				$iso_code_2 = (string)$query->row['iso_code_2'];
+			}
+		}
+
+		return (int)$this->locator->findCity($city, (int)$zone_id, $iso_code_2, false);
+	}
+
+	public function getPoints($city_code) {
+		$ttl = (int)$this->config->get($this->sdek->getPrefix() . '_points_ttl');
+		$points = $this->locator->getPoints((int)$city_code, $ttl > 0 ? $ttl : 24);
+		$data = [];
+
+		foreach ($points as $point) {
+			$data[] = [
+				'code'     => $point['code'],
+				'address'  => $point['address'],
+				'type'     => $point['type'],
+				'work_time' => $point['work_time'],
+			];
+		}
+
+		return $data;
+	}
+
 	public function searchCities($name, $country_code = '', $region = '') {
 		return $this->locator->searchCities($name, $country_code, 10, $region);
 	}
@@ -31,6 +68,36 @@ class ModelExtensionShippingSdekV2 extends Model {
 
 	public function clearCache() {
 		$this->locator->clear();
+	}
+
+	public function refreshCache($offset = 0) {
+		$ttl = (int)$this->config->get($this->sdek->getPrefix() . '_points_ttl');
+		$ttl = $ttl > 0 ? $ttl : 24;
+		$offset = max(0, (int)$offset);
+		$cities = $this->locator->getCachedCities();
+		$total = count($cities);
+		$updated = 0;
+		$failed = 0;
+		$processed = 0;
+		$start = microtime(true);
+
+		foreach (array_slice($cities, $offset) as $city_code) {
+			if ($processed >= 3 || ($processed > 0 && microtime(true) - $start >= 10)) {
+				break;
+			}
+
+			if ($this->locator->refreshPoints($city_code, $ttl, 10) !== false) {
+				$updated++;
+			} else {
+				$failed++;
+			}
+
+			$processed++;
+		}
+
+		$next = $offset + $processed;
+
+		return ['updated' => $updated, 'failed' => $failed, 'total' => $total, 'next' => $next, 'done' => $next >= $total];
 	}
 
 	public function getExportOrder($order_id) {
@@ -132,6 +199,21 @@ class ModelExtensionShippingSdekV2 extends Model {
 		return $query->rows;
 	}
 
+	public function setDeliveryPoint($order_id, $delivery_point) {
+		$this->db->query("UPDATE `" . DB_PREFIX . $this->code . "_order` SET delivery_point = '" . $this->db->escape(trim((string)$delivery_point)) . "' WHERE order_id = '" . (int)$order_id . "'");
+	}
+
+	public function updateOrderShippingTitle($order_id, $title) {
+		$title = trim((string)$title);
+
+		if ($title === '') {
+			return;
+		}
+
+		$this->db->query("UPDATE `" . DB_PREFIX . "order` SET shipping_method = '" . $this->db->escape($title) . "', date_modified = NOW() WHERE order_id = '" . (int)$order_id . "'");
+		$this->db->query("UPDATE `" . DB_PREFIX . "order_total` SET title = '" . $this->db->escape($title) . "' WHERE order_id = '" . (int)$order_id . "' AND code = 'shipping'");
+	}
+
 	public function setExportFields($order_id, $tariff_code, $delivery_point, $weight) {
 		$this->db->query("UPDATE `" . DB_PREFIX . $this->code . "_order` SET tariff_code = '" . (int)$tariff_code . "', delivery_point = '" . $this->db->escape(trim((string)$delivery_point)) . "', weight = '" . max(0, (int)$weight) . "' WHERE order_id = '" . (int)$order_id . "'");
 	}
@@ -146,6 +228,16 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$query = $this->db->query("SELECT state_id FROM `" . DB_PREFIX . $this->code . "_order_status` WHERE order_id = '" . (int)$order_id . "' AND code = '" . $this->db->escape($code) . "'");
 
 		return $query->num_rows > 0;
+	}
+
+	public function lockExportOrder($order_id) {
+		$this->db->query("UPDATE `" . DB_PREFIX . $this->code . "_order` SET status = 'SENDING', date = NOW() WHERE order_id = '" . (int)$order_id . "' AND (uuid IS NULL OR uuid = '') AND (status != 'SENDING' OR date IS NULL OR date < DATE_SUB(NOW(), INTERVAL 5 MINUTE))");
+
+		return $this->db->countAffected() > 0;
+	}
+
+	public function unlockExportOrder($order_id) {
+		$this->db->query("UPDATE `" . DB_PREFIX . $this->code . "_order` SET status = '', date = NOW() WHERE order_id = '" . (int)$order_id . "' AND (uuid IS NULL OR uuid = '') AND status = 'SENDING'");
 	}
 
 	public function setCreated($order_id, $uuid, $number) {
@@ -169,7 +261,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 	}
 
 	public function cleanOrder($order_id) {
-		$this->db->query("UPDATE `" . DB_PREFIX . $this->code . "_order` SET number = NULL, uuid = NULL, cdek_number = NULL, intake_uuid = NULL, date = NOW(), status = '' WHERE order_id = '" . (int)$order_id . "'");
+		$this->db->query("UPDATE `" . DB_PREFIX . $this->code . "_order` SET number = NULL, uuid = NULL, cdek_number = NULL, intake_uuid = NULL, tracked_at = NULL, date = NOW(), status = '' WHERE order_id = '" . (int)$order_id . "'");
 		$this->db->query("DELETE FROM `" . DB_PREFIX . $this->code . "_order_status` WHERE order_id = '" . (int)$order_id . "'");
 	}
 
@@ -327,8 +419,17 @@ class ModelExtensionShippingSdekV2 extends Model {
 	protected function isCodOrder($order) {
 		$prefix = $this->sdek->getPrefix();
 		$cod_codes = array_filter(array_map('trim', explode(',', (string)$this->config->get($prefix . '_cod_codes'))));
+		$payment_code = isset($order['payment_code']) ? (string)$order['payment_code'] : '';
 
-		return in_array($order['payment_code'], $cod_codes);
+		foreach ($cod_codes as $cod_code) {
+			$pattern = '/^' . str_replace('\*', '.*', preg_quote($cod_code, '/')) . '$/';
+
+			if (preg_match($pattern, $payment_code)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	protected function getOrderCodSum($order_id, $order) {
@@ -354,6 +455,28 @@ class ModelExtensionShippingSdekV2 extends Model {
 		return $cod_sum;
 	}
 
+	public function getOrderNumber($order_id, $overrides = []) {
+		$prefix = $this->sdek->getPrefix();
+		$number = '';
+
+		if (is_array($overrides) && isset($overrides['number']) && !is_array($overrides['number']) && !is_object($overrides['number'])) {
+			$number = trim((string)$overrides['number']);
+		}
+
+		if ($number === '') {
+			$number_prefix = trim((string)$this->config->get($prefix . '_order_number_prefix'));
+			$number = $number_prefix . (string)(int)$order_id;
+		}
+
+		$number = trim($number);
+
+		if ($number === '') {
+			$number = (string)(int)$order_id;
+		}
+
+		return mb_substr($number, 0, 40);
+	}
+
 	public function buildOrder($order_id, $places = [], $assign = [], $services = [], $overrides = []) {
 		$prefix = $this->sdek->getPrefix();
 
@@ -369,7 +492,8 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$overrides = is_array($overrides) ? $overrides : [];
 
 		$contract_currency = $this->config->get($prefix . '_currency');
-		$is_cod = $this->isCodOrder($order);
+		$no_cod = !empty($overrides['no_cod']);
+		$is_cod = $no_cod ? false : $this->isCodOrder($order);
 		$cod_sum = $is_cod ? $this->getOrderCodSum($order_id, $order) : 0;
 		$base_items = $this->getOrderItems($order_id, $order);
 
@@ -378,9 +502,16 @@ class ModelExtensionShippingSdekV2 extends Model {
 		}
 
 		$pack_mode = isset($overrides['pack_mode']) && $overrides['pack_mode'] === 'separate' ? 'separate' : 'single';
-		$delivery_cost = isset($overrides['delivery_cost']) && $overrides['delivery_cost'] !== '' ? round((float)$overrides['delivery_cost'], 2) : round($cod_sum, 2);
-		$delivery_vat_rate = isset($overrides['delivery_vat_rate']) ? trim((string)$overrides['delivery_vat_rate']) : '';
-		$delivery_vat_sum = isset($overrides['delivery_vat_sum']) ? trim((string)$overrides['delivery_vat_sum']) : '';
+
+		if ($no_cod) {
+			$delivery_cost = 0;
+			$delivery_vat_rate = '';
+			$delivery_vat_sum = '';
+		} else {
+			$delivery_cost = isset($overrides['delivery_cost']) && $overrides['delivery_cost'] !== '' ? round((float)$overrides['delivery_cost'], 2) : round($cod_sum, 2);
+			$delivery_vat_rate = isset($overrides['delivery_vat_rate']) ? trim((string)$overrides['delivery_vat_rate']) : '';
+			$delivery_vat_sum = isset($overrides['delivery_vat_sum']) ? trim((string)$overrides['delivery_vat_sum']) : '';
+		}
 		$items = [];
 
 		foreach ($base_items as $base_item) {
@@ -389,7 +520,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 
 			$weight = isset($item_overrides['weight']) ? max(1, (int)$item_overrides['weight']) : (int)$base_item['weight'];
 			$price = isset($item_overrides['price']) ? round((float)$item_overrides['price'], 2) : (float)$base_item['price'];
-			$payment = isset($item_overrides['payment']) ? round((float)$item_overrides['payment'], 2) : (float)$base_item['payment'];
+			$payment = $no_cod ? 0.0 : (isset($item_overrides['payment']) ? round((float)$item_overrides['payment'], 2) : (float)$base_item['payment']);
 			$vat_rate = isset($item_overrides['vat_rate']) ? trim((string)$item_overrides['vat_rate']) : '';
 			$vat_sum = isset($item_overrides['vat_sum']) ? trim((string)$item_overrides['vat_sum']) : '';
 			$length = isset($item_overrides['length']) ? (float)$item_overrides['length'] : (float)$base_item['length'];
@@ -539,7 +670,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 
 		$payload = [
 			'type'                    => (int)$this->config->get($prefix . '_order_type') == 2 ? 2 : 1,
-			'number'                  => (string)$order_id,
+			'number'                  => $this->getOrderNumber($order_id, $overrides),
 			'tariff_code'             => (int)$row['tariff_code'],
 			'comment'                 => mb_substr($comment, 0, 255),
 			'recipient'               => $recipient,
@@ -786,7 +917,6 @@ class ModelExtensionShippingSdekV2 extends Model {
 			) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci"
 		);
 
-		$this->db->query("ALTER TABLE `" . DB_PREFIX . "order_total` MODIFY `title` VARCHAR(255);");
 	}
 
 	public function uninstall() {

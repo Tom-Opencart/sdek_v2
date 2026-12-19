@@ -100,6 +100,8 @@ class ControllerExtensionPaymentSdekV2Cod extends Controller {
 
 		$data['geo_zones'] = $this->model_localisation_geo_zone->getGeoZones();
 
+		$data = array_merge($this->language->all(), $data);
+
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');

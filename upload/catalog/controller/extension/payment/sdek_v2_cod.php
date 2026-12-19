@@ -1,7 +1,14 @@
 <?php
 class ControllerExtensionPaymentSdekV2Cod extends Controller {
 	public function index() {
-		return $this->load->view('extension/payment/sdek_v2_cod');
+		$this->load->language('extension/payment/sdek_v2_cod');
+
+		$data = [];
+
+		$data['button_confirm'] = $this->language->get('button_confirm');
+		$data['text_loading'] = $this->language->get('text_loading');
+
+		return $this->load->view('extension/payment/sdek_v2_cod', $data);
 	}
 
 	public function confirm() {

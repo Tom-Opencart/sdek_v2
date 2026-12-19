@@ -39,6 +39,13 @@
           </div>
           <div class="row" style="margin-top: 15px;">
             <div class="col-sm-4">
+              <label class="control-label">{{ entry_order_number }}</label>
+              <input type="text" name="order[{{ order.order_id }}][number]" value="{{ order.number|e }}" maxlength="40" class="form-control" />
+              <p class="help-block">{{ help_order_number }}</p>
+            </div>
+          </div>
+          <div class="row" style="margin-top: 15px;">
+            <div class="col-sm-4">
               <label class="control-label">{{ entry_recipient_city }}</label>
               <input type="text" name="order[{{ order.order_id }}][to_city]" value="{{ order.to_city|e }}" class="form-control sdek-v2-city-name" autocomplete="off" />
               <input type="hidden" name="order[{{ order.order_id }}][to_city_code]" value="{{ order.to_city_code|e }}" class="sdek-v2-city-code" />
@@ -49,7 +56,10 @@
             </div>
             <div class="col-sm-4">
               <label class="control-label">{{ entry_pvz_code }}</label>
-              <input type="text" name="order[{{ order.order_id }}][delivery_point]" value="{{ order.point|e }}" class="form-control" />
+              <input type="text" name="order[{{ order.order_id }}][delivery_point]" value="{{ order.point|e }}" class="form-control sdek-v2-point" autocomplete="off" />
+              <select class="form-control sdek-v2-point-select" style="margin-top: 6px;" aria-label="{{ entry_pvz_code }}">
+                <option value="">{{ text_point_select_empty }}</option>
+              </select>
             </div>
           </div>
           <p class="help-block">{{ help_recipient_delivery }}</p>
@@ -66,18 +76,24 @@
           <div class="row" style="margin-top: 15px;">
             <div class="col-sm-4">
               <label class="control-label">{{ entry_delivery_cost }}</label>
-              <input type="text" name="order[{{ order.order_id }}][delivery_cost]" value="{{ order.delivery_cost|e }}" class="form-control" />
+              <input type="text" name="order[{{ order.order_id }}][delivery_cost]" value="{{ order.delivery_cost|e }}" class="form-control sdek-v2-cod-field" />
             </div>
             <div class="col-sm-4">
               <label class="control-label">{{ entry_delivery_vat_rate }}</label>
-              <input type="text" name="order[{{ order.order_id }}][delivery_vat_rate]" value="{{ order.delivery_vat_rate|e }}" class="form-control" />
+              <input type="text" name="order[{{ order.order_id }}][delivery_vat_rate]" value="{{ order.delivery_vat_rate|e }}" class="form-control sdek-v2-cod-field" />
             </div>
             <div class="col-sm-4">
               <label class="control-label">{{ entry_delivery_vat_sum }}</label>
-              <input type="text" name="order[{{ order.order_id }}][delivery_vat_sum]" value="{{ order.delivery_vat_sum|e }}" class="form-control" />
+              <input type="text" name="order[{{ order.order_id }}][delivery_vat_sum]" value="{{ order.delivery_vat_sum|e }}" class="form-control sdek-v2-cod-field" />
             </div>
           </div>
           <p class="help-block">{{ help_delivery_cost }}</p>
+          <div class="form-group">
+            <div class="checkbox">
+              <label><input type="checkbox" name="order[{{ order.order_id }}][no_cod]" value="1" class="sdek-v2-no-cod"{% if order.no_cod %} checked="checked"{% endif %} /> {{ entry_no_cod }}</label>
+            </div>
+            <p class="help-block">{{ help_no_cod }}</p>
+          </div>
           <div class="well well-sm" style="margin-top: 15px;">
             <h4 style="margin-top: 0;">{{ text_seller_section }}</h4>
             <div class="row">
@@ -176,7 +192,7 @@
                   </td>
                   <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][weight]" value="{{ product.weight }}" class="form-control input-sm" /></td>
                   <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][price]" value="{{ product.price }}" class="form-control input-sm" /></td>
-                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][payment]" value="{{ product.payment }}" class="form-control input-sm" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][payment]" value="{{ product.payment }}" class="form-control input-sm sdek-v2-cod-field" /></td>
                   <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][vat_rate]" value="{{ product.vat_rate|e }}" class="form-control input-sm" /></td>
                   <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][vat_sum]" value="{{ product.vat_sum|e }}" class="form-control input-sm" /></td>
                   <td class="sdek-v2-item-dims">
@@ -273,8 +289,113 @@ $('select.sdek-v2-pack-mode').each(function() {
   togglePackMode($(this));
 });
 
+function sdekLoadPoints($panel) {
+  var code = $.trim(String($panel.find('input.sdek-v2-city-code').val()));
+  var $select = $panel.find('select.sdek-v2-point-select');
+  var $point = $panel.find('input.sdek-v2-point');
+
+  if (!code) {
+    $select.empty().append($('<option></option>').attr('value', '').text('{{ text_point_city_first }}'));
+    return;
+  }
+
+  $select.empty().append($('<option></option>').attr('value', '').text('{{ text_point_loading }}'));
+
+  $.ajax({
+    url: '{{ get_points }}&city_code=' + encodeURIComponent(code),
+    dataType: 'json',
+    success: function(items) {
+      var current = $.trim(String($point.val()));
+      var found = false;
+
+      $select.empty();
+
+      if (!items || !items.length) {
+        $select.append($('<option></option>').attr('value', '').text('{{ text_point_none }}'));
+        return;
+      }
+
+      $select.append($('<option></option>').attr('value', '').text('{{ text_point_select_empty }}'));
+
+      for (var i = 0; i < items.length; i++) {
+        var item = items[i];
+        var label = item.code + ' — ' + item.address;
+
+        if (item.work_time) {
+          label += ' — ' + item.work_time;
+        }
+
+        var $option = $('<option></option>').attr('value', item.code).text(label);
+
+        if (item.code == current) {
+          $option.prop('selected', true);
+          found = true;
+        }
+
+        $select.append($option);
+      }
+
+      if (current && !found) {
+        $select.prepend($('<option></option>').attr('value', current).prop('selected', true).text(current));
+      }
+    },
+    error: function() {
+      $select.empty().append($('<option></option>').attr('value', '').text('{{ text_point_none }}'));
+    }
+  });
+}
+
+function sdekToggleNoCod($checkbox) {
+  var $panel = $checkbox.closest('.sdek-v2-order');
+  var noCod = $checkbox.is(':checked');
+
+  $panel.find('.sdek-v2-cod-field').each(function() {
+    var $field = $(this);
+
+    if (noCod) {
+      if (typeof $field.data('sdek-cod-orig') === 'undefined') {
+        $field.data('sdek-cod-orig', $field.val());
+      }
+
+      $field.val('0').prop('disabled', true);
+    } else {
+      $field.prop('disabled', false);
+
+      var orig = $field.data('sdek-cod-orig');
+
+      if (typeof orig !== 'undefined') {
+        $field.val(orig).removeData('sdek-cod-orig');
+      }
+    }
+  });
+}
+
+$('.sdek-v2-no-cod').on('change', function() {
+  sdekToggleNoCod($(this));
+});
+
+$('.sdek-v2-no-cod').each(function() {
+  sdekToggleNoCod($(this));
+});
+
+$('select.sdek-v2-point-select').on('change', function() {
+  $(this).closest('.sdek-v2-order').find('input.sdek-v2-point').val($(this).val());
+});
+
+$('.sdek-v2-order').each(function() {
+  var $panel = $(this);
+
+  if ($.trim(String($panel.find('input.sdek-v2-city-code').val())) !== '') {
+    sdekLoadPoints($panel);
+  }
+});
+
 $('input.sdek-v2-city-name').on('input', function() {
-  $(this).closest('.sdek-v2-order').find('input.sdek-v2-city-code').val('');
+  var $panel = $(this).closest('.sdek-v2-order');
+
+  $panel.find('input.sdek-v2-city-code').val('');
+  $panel.find('input.sdek-v2-point').val('');
+  $panel.find('select.sdek-v2-point-select').empty().append($('<option></option>').attr('value', '').text('{{ text_point_city_first }}'));
 });
 
 $('input.sdek-v2-city-name').autocomplete({
@@ -294,9 +415,19 @@ $('input.sdek-v2-city-name').autocomplete({
   },
   'select': function(event, ui) {
     $(this).val(ui.item.label);
-    $(this).closest('.sdek-v2-order').find('input.sdek-v2-city-code').val(ui.item.value);
+
+    var $panel = $(this).closest('.sdek-v2-order');
+
+    $panel.find('input.sdek-v2-city-code').val(ui.item.value);
+    $panel.find('input.sdek-v2-point').val('');
+    sdekLoadPoints($panel);
+
     return false;
   }
+});
+
+$('#form-send').on('submit', function() {
+  $('button[form="form-send"]').prop('disabled', true);
 });
 </script>
 {{ footer }}

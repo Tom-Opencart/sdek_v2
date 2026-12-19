@@ -20,7 +20,10 @@ class Locator {
 	}
 
 	public function findCity($city, $zone_id, $iso_code_2, $strict) {
-		$city = trim($city);
+		$city = trim((string)$city);
+		$zone_id = (int)$zone_id;
+		$iso_code_2 = trim((string)$iso_code_2);
+		$strict = (bool)$strict;
 
 		if ($city === '' || ($zone_id <= 0 && $strict)) {
 			return 0;
@@ -39,6 +42,23 @@ class Locator {
 		} else {
 			$rows = $this->saveCities($list);
 
+			if (empty($rows) && $iso_code_2 != '') {
+				unset($params['country_codes']);
+				$list = $this->api->getCities($params);
+
+				if ($list) {
+					$filtered = [];
+
+					foreach ($list as $item) {
+						if (isset($item['country_code']) && strtoupper($item['country_code']) === strtoupper($iso_code_2)) {
+							$filtered[] = $item;
+						}
+					}
+
+					$rows = $this->saveCities($filtered);
+				}
+			}
+
 			if (!$rows && !$strict) {
 				$suggest = $this->api->suggestCities($city, $iso_code_2);
 
@@ -52,15 +72,29 @@ class Locator {
 			}
 		}
 
-		return $this->selectCity($rows, $city, (int)$zone_id, $strict);
+		return $this->selectCity($rows, $city, (int)$zone_id, $strict, $iso_code_2);
 	}
 
-	protected function selectCity($rows, $city, $zone_id, $strict) {
+	protected function selectCity($rows, $city, $zone_id, $strict, $country_code = '') {
 		if (!$rows) {
 			return 0;
 		}
 
 		$candidates = $rows;
+
+		if ($country_code != '') {
+			$by_country = [];
+
+			foreach ($rows as $row) {
+				if (!empty($row['country_code']) && strtoupper($row['country_code']) === strtoupper($country_code)) {
+					$by_country[] = $row;
+				}
+			}
+
+			if ($by_country) {
+				$candidates = $by_country;
+			}
+		}
 
 		if ($zone_id > 0) {
 			$by_zone = [];
@@ -102,7 +136,7 @@ class Locator {
 	}
 
 	protected function getCachedByName($city) {
-		$query = $this->db->query("SELECT code, name, zone_id FROM " . $this->table('city') . " WHERE name = '" . $this->db->escape($city) . "'");
+		$query = $this->db->query("SELECT code, name, zone_id, country_code FROM " . $this->table('city') . " WHERE name = '" . $this->db->escape($city) . "'");
 
 		return $query->rows;
 	}
@@ -134,9 +168,10 @@ class Locator {
 			");
 
 			$rows[] = [
-				'code'    => (int)$item['code'],
-				'name'    => $item['city'],
-				'zone_id' => $zone_id,
+				'code'         => (int)$item['code'],
+				'name'         => $item['city'],
+				'zone_id'      => $zone_id,
+				'country_code' => $country_code,
 			];
 		}
 
@@ -145,6 +180,8 @@ class Locator {
 
 	public function searchCities($name, $country_code = '', $limit = 10, $region = '') {
 		$result = [];
+		$name = trim((string)$name);
+		$country_code = trim((string)$country_code);
 		$suggest = $this->api->suggestCities($name, $country_code);
 
 		if ($suggest) {
@@ -197,7 +234,8 @@ class Locator {
 	}
 
 	public function getZoneId($region, $country_code) {
-		$region = trim($region);
+		$region = trim((string)$region);
+		$country_code = trim((string)$country_code);
 
 		if ($region === '' || $country_code === '') {
 			return 0;
@@ -229,7 +267,7 @@ class Locator {
 	}
 
 	protected function tokenize($name) {
-		$name = mb_strtolower(trim($name));
+		$name = mb_strtolower(trim((string)$name));
 		$name = str_replace('ё', 'е', $name);
 		$name = preg_replace('/\(.*?\)/u', ' ', $name);
 		$name = preg_replace('/(?<![\p{L}])(республика|респ|область|обл|край|автономный|автономная|округ|ао|аобл|город|г)(?![\p{L}])/u', ' ', $name);
@@ -254,6 +292,7 @@ class Locator {
 
 	public function getPoints($city_code, $ttl_hours, $timeout = 0) {
 		$city_code = (int)$city_code;
+		$ttl_hours = (int)$ttl_hours;
 
 		$query = $this->db->query("SELECT date_fetched FROM " . $this->table('point_city') . " WHERE city_code = '" . $city_code . "'");
 
@@ -270,6 +309,7 @@ class Locator {
 
 	public function refreshPoints($city_code, $ttl_hours, $timeout = 0) {
 		$city_code = (int)$city_code;
+		$ttl_hours = (int)$ttl_hours;
 		$size = 500;
 		$page = 0;
 		$points = [];
@@ -363,6 +403,12 @@ class Locator {
 		$oldest = $this->db->query("SELECT MIN(date_fetched) AS oldest FROM " . $this->table('point_city'))->row['oldest'];
 
 		return ['cities' => (int)$cities, 'points' => (int)$points, 'cached_cities' => (int)$cached, 'oldest' => $oldest];
+	}
+
+	public function getCachedCities() {
+		$query = $this->db->query("SELECT city_code FROM " . $this->table('point_city') . " ORDER BY city_code ASC");
+
+		return array_column($query->rows, 'city_code');
 	}
 
 	public function getStaleCities($ttl_hours, $limit) {

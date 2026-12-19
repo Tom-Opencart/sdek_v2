@@ -14,6 +14,217 @@ class Core extends \Controller {
 		$this->type = $type;
 	}
 
+	public function getOrderStatusName($code) {
+		$statics = new \Config();
+		$statics->load($this->code);
+		$names = $statics->get('order_statuses');
+
+		return isset($names[$code]) ? $names[$code] : $code;
+	}
+
+	public function getCreationErrors($result) {
+		if (!is_array($result) || empty($result['body']) || !is_array($result['body'])) {
+			return [];
+		}
+
+		$body = $result['body'];
+		$has_create = false;
+
+		if (!empty($body['requests']) && is_array($body['requests'])) {
+			foreach ($body['requests'] as $request) {
+				if (!is_array($request) || strtoupper((string)(isset($request['type']) ? $request['type'] : '')) !== 'CREATE') {
+					continue;
+				}
+
+				$has_create = true;
+				$state = strtoupper((string)(isset($request['state']) ? $request['state'] : ''));
+
+				if ($state !== 'INVALID' && empty($request['errors'])) {
+					continue;
+				}
+
+				$errors = [];
+
+				if (!empty($request['errors']) && is_array($request['errors'])) {
+					foreach ($request['errors'] as $error) {
+						$message = $this->getErrorMessage($error);
+
+						if ($message !== '') {
+							$errors[] = $message;
+						}
+					}
+				}
+
+				if (!$errors) {
+					$errors[] = $this->getOrderStatusName('INVALID');
+				}
+
+				return array_values(array_unique($errors));
+			}
+		}
+
+		if (!$has_create && !empty($body['entity']) && is_array($body['entity'])) {
+			$entity = $body['entity'];
+
+			if (empty($entity['cdek_number']) && !empty($entity['statuses']) && is_array($entity['statuses'])) {
+				foreach ($entity['statuses'] as $status) {
+					if (isset($status['code']) && strtoupper((string)$status['code']) === 'INVALID') {
+						return [$this->getOrderStatusName('INVALID')];
+					}
+				}
+			}
+		}
+
+		return [];
+	}
+
+	protected function getErrorMessage($error) {
+		if (is_array($error)) {
+			$error = isset($error['message']) ? $error['message'] : (isset($error['code']) ? $error['code'] : '');
+		}
+
+		return is_scalar($error) ? trim((string)$error) : '';
+	}
+
+	public function hasApiErrorCode($result, $code) {
+		if (!is_array($result)) {
+			return false;
+		}
+
+		$code = strtoupper((string)$code);
+
+		if (!empty($result['errors']) && is_array($result['errors'])) {
+			foreach ($result['errors'] as $error) {
+				if (is_scalar($error) && strtoupper(trim((string)$error)) === $code) {
+					return true;
+				}
+			}
+		}
+
+		if (empty($result['body']) || !is_array($result['body'])) {
+			return false;
+		}
+
+		$body = $result['body'];
+		$groups = [];
+
+		if (!empty($body['requests']) && is_array($body['requests'])) {
+			foreach ($body['requests'] as $request) {
+				if (is_array($request) && !empty($request['errors']) && is_array($request['errors'])) {
+					$groups[] = $request['errors'];
+				}
+			}
+		}
+
+		if (!empty($body['errors']) && is_array($body['errors'])) {
+			$groups[] = $body['errors'];
+		}
+
+		foreach ($groups as $errors) {
+			foreach ($errors as $error) {
+				if (is_array($error)) {
+					if (isset($error['code']) && strtoupper((string)$error['code']) === $code) {
+						return true;
+					}
+
+					if (isset($error['message']) && strtoupper(trim((string)$error['message'])) === $code) {
+						return true;
+					}
+				} elseif (is_scalar($error) && strtoupper(trim((string)$error)) === $code) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	public function isEntityNotFound($result) {
+		return $this->hasApiErrorCode($result, 'v2_entity_not_found');
+	}
+
+	public function isOrderNumberBusy($result) {
+		if (!is_array($result)) {
+			return false;
+		}
+
+		$busy_codes = [
+			'error_validate_im_dep_number_has_already_had_integration',
+			'v2_order_number_not_unique',
+			'v2_im_number_not_unique',
+			'v2_number_not_unique',
+			'v2_order_number_already_exists',
+		];
+
+		foreach ($busy_codes as $code) {
+			if ($this->hasApiErrorCode($result, $code)) {
+				return true;
+			}
+		}
+
+		$groups = [];
+
+		if (!empty($result['errors']) && is_array($result['errors'])) {
+			$groups[] = $result['errors'];
+		}
+
+		if (!empty($result['body']) && is_array($result['body'])) {
+			$body = $result['body'];
+
+			if (!empty($body['requests']) && is_array($body['requests'])) {
+				foreach ($body['requests'] as $request) {
+					if (is_array($request) && !empty($request['errors']) && is_array($request['errors'])) {
+						$groups[] = $request['errors'];
+					}
+				}
+			}
+
+			if (!empty($body['errors']) && is_array($body['errors'])) {
+				$groups[] = $body['errors'];
+			}
+		}
+
+		foreach ($groups as $errors) {
+			foreach ($errors as $error) {
+				$code = '';
+				$message = '';
+
+				if (is_array($error)) {
+					$code = isset($error['code']) && is_scalar($error['code']) ? strtolower(trim((string)$error['code'])) : '';
+					$message = isset($error['message']) && is_scalar($error['message']) ? strtolower(trim((string)$error['message'])) : '';
+				} elseif (is_scalar($error)) {
+					$message = strtolower(trim((string)$error));
+				}
+
+				if ($code !== '' && strpos($code, 'package') === false && (strpos($code, 'order_number') !== false || strpos($code, 'im_dep_number') !== false || strpos($code, 'im_number') !== false) && (strpos($code, 'unique') !== false || strpos($code, 'already') !== false || strpos($code, 'exists') !== false)) {
+					return true;
+				}
+
+				if ($message === '') {
+					continue;
+				}
+
+				if (strpos($message, 'has already had integration') !== false) {
+					return true;
+				}
+
+				if (strpos($message, 'is order no') !== false && strpos($message, 'not unique') !== false) {
+					return true;
+				}
+
+				if (strpos($message, 'order number') !== false && (strpos($message, 'not unique') !== false || strpos($message, 'already exists') !== false)) {
+					return true;
+				}
+
+				if ((strpos($message, 'номер отправления') !== false || strpos($message, 'номер заказа') !== false) && (strpos($message, 'не уникальн') !== false || strpos($message, 'уже существует') !== false || strpos($message, 'уже есть') !== false || strpos($message, 'занят') !== false)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
 	public function getVersion($level = 2) {
 		$version = str_replace('.', '', VERSION);
 
@@ -106,7 +317,9 @@ class Core extends \Controller {
 	}
 
 	public function getToken() {
-		return $this->session->data[$this->getTokenName()];
+		$name = $this->getTokenName();
+
+		return isset($this->session->data[$name]) ? $this->session->data[$name] : '';
 	}
 
 	public function getValue($variable, $default) {
@@ -247,15 +460,20 @@ class Core extends \Controller {
 
 		$result = curl_exec($ch);
 		$info = curl_getinfo($ch);
+		$curl_error = curl_error($ch);
+		$http = isset($info['http_code']) ? (int)$info['http_code'] : 0;
+		$content_type = isset($info['content_type']) ? (string)$info['content_type'] : '';
+		$is_pdf = strpos($content_type, 'application/pdf') === 0;
 
 		curl_close($ch);
 
-		if ($info['content_type'] != 'application/pdf') {
-			$result = json_decode($result, true);
+		if (!$is_pdf) {
+			$result = is_string($result) ? json_decode($result, true) : null;
 		}
 
-		if ($info['http_code'] < 200 || $info['http_code'] >= 300) {
+		if ($http < 200 || $http >= 300 || $curl_error !== '') {
 			$this->sendLog(0, $method, $params, [$result, $info]);
+			$this->notifyApiError($method, $url, $result, $http, $curl_error);
 		} else {
 			if ($this->config->get($this->getPrefix() . '_log_extend')) {
 				$log_data = $result;
@@ -263,10 +481,57 @@ class Core extends \Controller {
 				$log_data = is_array($result) ? count($result) : true;
 			}
 
-			$this->sendLog(1, $method, $params, ($info['content_type'] == 'application/pdf' ? true : $log_data));
+			$this->sendLog(1, $method, $params, ($is_pdf ? true : $log_data));
 		}
 
 		return $result;
+	}
+
+	protected function notifyApiError($method, $url, $response, $http, $curl_error = '') {
+		$prefix = $this->getPrefix();
+
+		if (!$this->config->get($prefix . '_alert_status')) {
+			return;
+		}
+
+		$emails = array_filter(array_map('trim', explode(',', (string)$this->config->get($prefix . '_alert_email'))), function ($email) {
+			return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+		});
+
+		if (!$emails || !filter_var(trim((string)$this->config->get('config_email')), FILTER_VALIDATE_EMAIL)) {
+			return;
+		}
+
+		$key = $this->code . '.alert.' . md5($method . '_' . (int)$http);
+		$last = (int)$this->cache->get($key);
+
+		if ($last && time() - $last < 900) {
+			return;
+		}
+
+		$this->cache->set($key, time());
+
+		$answer = is_array($response) || is_object($response) ? json_encode($response, JSON_UNESCAPED_UNICODE) : (string)$response;
+		$message = 'Ошибка API СДЭК' . "\n\n";
+		$message .= 'Магазин: ' . $this->config->get('config_name') . "\n";
+		$message .= 'Метод: ' . $method . "\n";
+		$message .= 'URL: ' . $url . "\n";
+		$message .= 'HTTP: ' . (int)$http . "\n";
+
+		if ($curl_error !== '') {
+			$message .= 'cURL: ' . $curl_error . "\n";
+		}
+
+		$message .= 'Ответ: ' . mb_substr((string)$answer, 0, 1000, 'UTF-8') . "\n";
+		$subject = 'Ошибка API СДЭК: ' . $method;
+		$html = nl2br(htmlspecialchars($message, ENT_QUOTES, 'UTF-8'));
+
+		foreach ($emails as $email) {
+			try {
+				$this->sendMail($email, $subject, $html);
+			} catch (\Exception $e) {
+			}
+		}
 	}
 
 	public function parseXML($xml) {
@@ -290,6 +555,14 @@ class Core extends \Controller {
 	public function sendLog($type, $method, $request, $response = [], $file = false, $code = false) {
 		if ($file) {
 			$response = 'Result file loaded';
+		}
+
+		if (is_array($request) || is_object($request)) {
+			$request = json_encode($request, JSON_UNESCAPED_UNICODE);
+		}
+
+		if (is_array($response) || is_object($response)) {
+			$response = json_encode($response, JSON_UNESCAPED_UNICODE);
 		}
 
 		if ($this->config->get($this->getPrefix() . '_logging')) {
@@ -354,6 +627,7 @@ class Core extends \Controller {
 
 
 	public function getShippingQuote($results, $points, $active) {
+		$quote_data = [];
 		$pvzs = [];
 		$postamats = [];
 		$pts = [];
@@ -371,37 +645,45 @@ class Core extends \Controller {
 		foreach ($results as $result) {
 			if (isset($this->session->data['api_id'])) {
 				$result['description'] = '';
+				$type = '';
+				$pts = [];
 
 				$statics = new \Config();
 				$statics->load($this->code);
 
-				if (in_array((string)$result['code'], $statics->get('variants_pvz'))) {
+				if (in_array((string)$result['code'], (array)$statics->get('variants_pvz'), true)) {
 					$type = 'pvz';
 					$pts = $pvzs;
-				} elseif (in_array((string)$result['code'], $statics->get('variants_postamat'))) {
+				} elseif (in_array((string)$result['code'], (array)$statics->get('variants_postamat'), true)) {
 					$type = 'postamat';
 					$pts = $postamats;
 				}
 
-				if (!empty($pts) && in_array((string)$result['code'], $statics->get('variants_map'))) {
-					$result['description'] .= '<div class="input-group hidden sdek_v2" data-shipping="' . $this->code . '.' . $this->code . '_' . $result['code'] . '"><div class="input-group-addon">Выбрать ПВЗ</div><select class="form-control" onchange="sdek_v2_set_pickup_id(this.value, \'' . $type . '\');">';
+				if ($type !== '' && !empty($pts) && in_array((string)$result['code'], (array)$statics->get('variants_map'), true)) {
+					$result['description'] .= '<div class="input-group hidden sdek_v2" data-shipping="' . $this->code . '.' . $this->code . '_' . htmlspecialchars((string)$result['code'], ENT_QUOTES, 'UTF-8') . '"><div class="input-group-addon">Выбрать ПВЗ</div><select class="form-control" onchange="sdek_v2_set_pickup_id(this.value, \'' . $type . '\');">';
 
 					foreach ($pts as $pt) {
-						$result['description'] .= '<option value="' . $pt['code'] . '" ' . (isset($active[$type]['code']) && $pt['code'] == $active[$type]['code'] ? 'selected="selected"' : '') . '>' . $pt['address'] . '</option>';
+						$result['description'] .= '<option value="' . htmlspecialchars((string)$pt['code'], ENT_QUOTES, 'UTF-8') . '" ' . (isset($active[$type]['code']) && $pt['code'] == $active[$type]['code'] ? 'selected="selected"' : '') . '>' . htmlspecialchars((string)$pt['address'], ENT_QUOTES, 'UTF-8') . '</option>';
 					}
 
 					$result['description'] .= '</select></div>';
 				}
 			}
 
+			if ($this->isSimpleCheckout()) {
+				$result = $this->prepareSimpleShipping($result);
+			} elseif ($this->isOcheckout()) {
+				$result = $this->prepareOcheckoutShipping($result, $active);
+			}
+
 			$quote_data[$this->code . '_' . $result['code']] = [
 				'code'         => $this->code . '.' . $this->code . '_' . $result['code'],
 				'title'        => $result['title'],
-				'cost'         => $this->config->get($this->getPrefix('sdek_total', 'total') . '_status') ? $result['cost_total'] : $result['cost'],
-				'cost_total'   => $this->config->get($this->getPrefix('sdek_total', 'total') . '_status') ? $result['cost'] : $result['cost_total'],
+				'cost'         => $result['cost'],
 				'tax_class_id' => $this->config->get($this->getPrefix() . '_tax_class_id'),
-				'text'         => $this->currency->format($this->tax->calculate($result['cost_total'], $this->config->get($this->getPrefix() . '_tax_class_id'), $this->config->get('config_tax')), $this->session->data['currency']),
+				'text'         => $this->currency->format($this->tax->calculate($result['cost'], $this->config->get($this->getPrefix() . '_tax_class_id'), $this->config->get('config_tax')), $this->session->data['currency']),
 				'description'  => $result['description'],
+				'image'        => isset($result['image']) ? $result['image'] : '',
 			];
 
 			if (!isset($this->session->data['shipping_method']['code']) && isset($this->session->data['sdek_shipping_widget_active']) && $this->session->data['sdek_shipping_widget_active'] == $quote_data[$this->code . '_' . $result['code']]['code']) {
@@ -424,8 +706,91 @@ class Core extends \Controller {
 		return $method_data;
 	}
 
+	protected function isSimpleCheckout() {
+		$route = isset($this->request->get['route']) ? (string)$this->request->get['route'] : '';
+
+		return strpos($route, 'checkout/simplecheckout') === 0 || $route === 'extension/module/simple';
+	}
+
+	protected function prepareSimpleShipping($result) {
+		$title = isset($result['title']) ? (string)$result['title'] : '';
+		$description = isset($result['description']) ? (string)$result['description'] : '';
+
+		if (preg_match('/<span\b[^>]*class=(["\'])[^"\']*sdek-pvz[^"\']*\1[^>]*>.*?<\/span>/is', $title, $match)) {
+			$title = trim(str_replace($match[0], '', $title));
+
+			if (strpos($description, 'sdek-pvz') === false) {
+				$description = $match[0] . ($description !== '' ? '<br />' . $description : '');
+			}
+		}
+
+		$result['title'] = $title;
+		$result['description'] = $description;
+
+		return $result;
+	}
+
+	protected function isOcheckout() {
+		$route = isset($this->request->get['route']) ? (string)$this->request->get['route'] : '';
+
+		if (strpos($route, 'extension/module/ocheckout') === 0) {
+			return true;
+		}
+
+		if ($route !== 'checkout/checkout' || !$this->config->get('module_ocheckout_status') || !defined('DIR_SYSTEM')) {
+			return false;
+		}
+
+		$file = DIR_SYSTEM . 'library/ocheckout_core.php';
+
+		if (is_file($file)) {
+			require_once($file);
+
+			if (class_exists('OcheckoutLicense')) {
+				return (bool)\OcheckoutLicense::isLicensed($this->config);
+			}
+		}
+
+		return false;
+	}
+
+	protected function prepareOcheckoutShipping($result, $active) {
+		$title = isset($result['title']) ? (string)$result['title'] : '';
+		$clean = preg_replace('/<span\b[^>]*class=(["\'])[^"\']*sdek-pvz[^"\']*\1[^>]*>.*?<\/span>/is', '', $title);
+
+		if (!is_string($clean)) {
+			$clean = $title;
+		}
+
+		if ($clean === $title) {
+			$clean = preg_replace('/<select\b[^>]*sdek_change_point[^>]*>.*?<\/select>/is', '', $clean);
+			$clean = preg_replace('/<a\b[^>]*sdek_open_map[^>]*>.*?<\/a>/is', '', $clean);
+
+			foreach (['pvz', 'postamat'] as $type) {
+				if (!empty($active[$type]['address'])) {
+					$clean = str_replace($active[$type]['address'], '', $clean);
+				}
+
+				if (!empty($active[$type]['address_full'])) {
+					$clean = str_replace($active[$type]['address_full'], '', $clean);
+				}
+			}
+		}
+
+		$clean = html_entity_decode(strip_tags((string)$clean), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+		$result['title'] = trim(preg_replace('/\s+/u', ' ', $clean));
+
+		if (empty($result['image'])) {
+			$result['image'] = (isset($this->request->server['HTTPS']) && $this->request->server['HTTPS'] ? HTTPS_SERVER : HTTP_SERVER) . 'image/catalog/' . $this->code . '/logo.png';
+		}
+
+		return $result;
+	}
+
 	public function getShippingCap() {
 		if ($this->config->get($this->getPrefix() . '_cap_status')) {
+			$quote_data = [];
 			$cost = $this->config->get($this->getPrefix() . '_cap_cost') > 0 ? $this->config->get($this->getPrefix() . '_cap_cost') : 0;
 
 			$quote_data[$this->code . '_empty'] = [
@@ -548,6 +913,12 @@ class Core extends \Controller {
 			$total['weight'] += $settings['box_weight_type'] > 0 ? $total['weight'] * $settings['box_weight'] / 100 : $settings['box_weight'];
 		}
 
+		$min_weight = (float)$this->config->get($prefix . '_package_weight');
+
+		if ($min_weight > 0 && $total['weight'] < $min_weight) {
+			$total['weight'] = $min_weight;
+		}
+
 		foreach (['length', 'width', 'height'] as $axis) {
 			if ($settings['box_' . $axis] > 0) {
 				$total[$axis] += $settings['box_' . $axis];
@@ -566,15 +937,15 @@ class Core extends \Controller {
 
 		if ($status && !empty($this->config->get($this->getPrefix() . '_stops'))) {
 			foreach ($this->config->get($this->getPrefix() . '_stops') as $stop) {
-				if (!empty($stop['variant']) && in_array($variant, $stop['variant'])) {
-					$city = $this->getLowerCase($address['city']);
+				if (!empty($stop['variant']) && in_array($variant, (array)$stop['variant'])) {
+					$city = $this->getLowerCase(isset($address['city']) ? $address['city'] : '');
 					$stop_counter = 0;
 					$status_counter = 0;
 
 					if (!empty($stop['customer_group'])) {
 						$stop_counter++;
 
-						if ((!$this->customer->isLogged() && in_array(0, $stop['customer_group'])) || ($this->customer->isLogged() && in_array($this->customer->getGroupId(), $stop['customer_group']))) {
+						if ((!$this->customer->isLogged() && in_array(0, (array)$stop['customer_group'])) || ($this->customer->isLogged() && in_array($this->customer->getGroupId(), (array)$stop['customer_group']))) {
 							$status_counter++;
 						}
 					}
@@ -583,8 +954,8 @@ class Core extends \Controller {
 						$stop_counter++;
 						$zone_match = false;
 
-						foreach ($stop['geo_zone'] as $geo_zone_id) {
-							$zone_query = $this->db->query("SELECT zone_id FROM " . DB_PREFIX . "zone_to_geo_zone WHERE geo_zone_id = '" . (int)$geo_zone_id . "' AND country_id = '" . (int)$address['country_id'] . "' AND (zone_id = '" . (int)$address['zone_id'] . "' OR zone_id = '0')");
+						foreach ((array)$stop['geo_zone'] as $geo_zone_id) {
+							$zone_query = $this->db->query("SELECT zone_id FROM " . DB_PREFIX . "zone_to_geo_zone WHERE geo_zone_id = '" . (int)$geo_zone_id . "' AND country_id = '" . (int)(isset($address['country_id']) ? $address['country_id'] : 0) . "' AND (zone_id = '" . (int)(isset($address['zone_id']) ? $address['zone_id'] : 0) . "' OR zone_id = '0')");
 
 							if ($zone_query->num_rows) {
 								$zone_match = true;
@@ -597,7 +968,23 @@ class Core extends \Controller {
 						}
 					}
 
-					if ($stop['city_only'] != '') {
+					if (!empty($stop['country'])) {
+						$stop_counter++;
+
+						if (in_array(isset($address['country_id']) ? (int)$address['country_id'] : 0, array_map('intval', (array)$stop['country']), true)) {
+							$status_counter++;
+						}
+					}
+
+					if (!empty($stop['zone'])) {
+						$stop_counter++;
+
+						if (in_array(isset($address['zone_id']) ? (int)$address['zone_id'] : 0, array_map('intval', (array)$stop['zone']), true)) {
+							$status_counter++;
+						}
+					}
+
+					if (isset($stop['city_only']) && $stop['city_only'] != '') {
 						$stop_counter++;
 
 						if (in_array($city, $this->parseCityList($stop['city_only']))) {
@@ -605,7 +992,7 @@ class Core extends \Controller {
 						}
 					}
 
-					if ($stop['city_exclude'] != '') {
+					if (isset($stop['city_exclude']) && $stop['city_exclude'] != '') {
 						$stop_counter++;
 
 						if (!in_array($city, $this->parseCityList($stop['city_exclude']))) {
@@ -613,7 +1000,7 @@ class Core extends \Controller {
 						}
 					}
 
-					if ($stop['weight_min'] != '') {
+					if (isset($stop['weight_min']) && $stop['weight_min'] != '') {
 						$stop_counter++;
 
 						if ($stop['weight_min'] >= 0 && (float)$weight >= (float)$stop['weight_min']) {
@@ -621,7 +1008,7 @@ class Core extends \Controller {
 						}
 					}
 
-					if ($stop['weight_max'] != '') {
+					if (isset($stop['weight_max']) && $stop['weight_max'] != '') {
 						$stop_counter++;
 
 						if ($stop['weight_max'] >= 0 && (float)$weight <= (float)$stop['weight_max']) {
@@ -629,7 +1016,7 @@ class Core extends \Controller {
 						}
 					}
 
-					if ($stop['total_min'] != '') {
+					if (isset($stop['total_min']) && $stop['total_min'] != '') {
 						$stop_counter++;
 
 						if ($stop['total_min'] >= 0 && (float)$total >= (float)$stop['total_min']) {
@@ -637,7 +1024,7 @@ class Core extends \Controller {
 						}
 					}
 
-					if ($stop['total_max'] != '') {
+					if (isset($stop['total_max']) && $stop['total_max'] != '') {
 						$stop_counter++;
 
 						if ($stop['total_max'] >= 0 && (float)$total <= (float)$stop['total_max']) {
@@ -684,7 +1071,6 @@ class Core extends \Controller {
 		$total_cost = $total;
 		$shipping_cost = $this->config->get('config_currency') == 'RUB' ? $price : $this->currency->convert($price, $this->config->get($this->getPrefix() . '_currency'), $this->config->get('config_currency'));
 		$price = $shipping_cost;
-		$price_total = $shipping_cost;
 		$costs = $this->config->get($this->getPrefix() . '_costs');
 		$group = $this->isPickupVariant($variant) ? 'pvz' : 'courier';
 		$markup = (float)$this->config->get($this->getPrefix() . '_price_' . $group);
@@ -692,12 +1078,11 @@ class Core extends \Controller {
 
 		if ($markup != 0) {
 			$price += $markup;
-			$price_total += $markup;
 		}
 
 		if (!empty($costs)) {
 			foreach ($costs as $cost) {
-				if (empty($cost['variant']) || !in_array($variant, $cost['variant'])) {
+				if (empty($cost['variant']) || !in_array($variant, (array)$cost['variant'])) {
 					continue;
 				}
 
@@ -729,15 +1114,23 @@ class Core extends \Controller {
 					continue;
 				}
 
-				if (!empty($cost['customer_group']) && !in_array($this->customer->isLogged() ? (int)$this->customer->getGroupId() : 0, array_map('intval', $cost['customer_group']), true)) {
+				if (!empty($cost['customer_group']) && !in_array($this->customer->isLogged() ? (int)$this->customer->getGroupId() : 0, array_map('intval', (array)$cost['customer_group']), true)) {
+					continue;
+				}
+
+				if (!empty($cost['country']) && !in_array(isset($address['country_id']) ? (int)$address['country_id'] : 0, array_map('intval', (array)$cost['country']), true)) {
+					continue;
+				}
+
+				if (!empty($cost['zone']) && !in_array(isset($address['zone_id']) ? (int)$address['zone_id'] : 0, array_map('intval', (array)$cost['zone']), true)) {
 					continue;
 				}
 
 				if (!empty($cost['geo_zone'])) {
 					$zone_match = false;
 
-					foreach ($cost['geo_zone'] as $geo_zone_id) {
-						$zone_query = $this->db->query("SELECT zone_id FROM " . DB_PREFIX . "zone_to_geo_zone WHERE geo_zone_id = '" . (int)$geo_zone_id . "' AND country_id = '" . (int)$address['country_id'] . "' AND (zone_id = '" . (int)$address['zone_id'] . "' OR zone_id = '0')");
+					foreach ((array)$cost['geo_zone'] as $geo_zone_id) {
+						$zone_query = $this->db->query("SELECT zone_id FROM " . DB_PREFIX . "zone_to_geo_zone WHERE geo_zone_id = '" . (int)$geo_zone_id . "' AND country_id = '" . (int)(isset($address['country_id']) ? $address['country_id'] : 0) . "' AND (zone_id = '" . (int)(isset($address['zone_id']) ? $address['zone_id'] : 0) . "' OR zone_id = '0')");
 
 						if ($zone_query->num_rows) {
 							$zone_match = true;
@@ -750,7 +1143,7 @@ class Core extends \Controller {
 					}
 				}
 
-				$city = $this->getLowerCase($address['city']);
+				$city = $this->getLowerCase(isset($address['city']) ? $address['city'] : '');
 
 				if (!empty($cost['city_only']) && !in_array($city, $this->parseCityList($cost['city_only']))) {
 					continue;
@@ -805,26 +1198,18 @@ class Core extends \Controller {
 					$price += $value;
 				}
 
-				if (empty($cost['position'])) {
-					$price_total = $price;
-				}
 			}
 		}
 
 		if ($free_from > 0 && $sub_total_cost >= $free_from) {
 			$price = 0;
-			$price_total = 0;
 		}
 
 		$price = $this->config->get($this->getPrefix() . '_round') ? round($price, 0) : $price;
-		$price_total = $this->config->get($this->getPrefix() . '_round') ? round($price_total, 0) : $price_total;
 
-		$shipping_cost = [
-			'cost'       => $price < 0 ? 0 : $price,
-			'cost_total' => $price_total < 0 ? 0 : $price_total,
+		return [
+			'cost' => $price < 0 ? 0 : $price,
 		];
-
-		return $shipping_cost;
 	}
 
 	public function getCheepShipping($data) {
@@ -900,8 +1285,8 @@ class Core extends \Controller {
 			$button = null;
 		}
 
-		$template = $this->config->get($this->getPrefix() . '_quote_' . $type . '_' . $variant);
-		$hide_address = !$this->config->get($this->getPrefix() . '_map_status') && strpos((string)$template, '{{button}}') !== false;
+		$template = (string)$this->config->get($this->getPrefix() . '_quote_' . $type . '_' . $variant);
+		$hide_address = false;
 
 		$title_outputs = [
 			'logo'         => $this->getShippingLogo(),
@@ -915,7 +1300,7 @@ class Core extends \Controller {
 			'shedule'      => $shedule,
 			'code'         => $code,
 			'select'       => $select,
-			'button'       => $this->config->get($this->getPrefix() . '_map_status') ? $button : $select,
+			'button'       => $button,
 		];
 
 		return html_entity_decode(str_replace($title_inputs, $title_outputs, $template));
@@ -946,10 +1331,10 @@ class Core extends \Controller {
 			$last = $days;
 		}
 
-		return $days . $this->getNumericСases($last);
+		return $days . $this->getNumericCases($last);
 	}
 
-	public function getNumericСases($num, $word = [' раб. день', ' раб. дня', ' раб. дней']) {
+	public function getNumericCases($num, $word = [' раб. день', ' раб. дня', ' раб. дней']) {
 		return $word[ ($num%100>4 && $num%100<20)? 2: [2, 0, 1, 1, 1, 2][min($num%10, 5)] ];
 	}
 
@@ -997,10 +1382,10 @@ class Core extends \Controller {
 	}
 
 	public function getShippingSelect($type, $variant, $active, $points) {
-		$data = '<select class="' . $this->config->get($this->getPrefix() . '_map_select') . ' sdek_change_point" data-onchange="reloadAll" onchange="' . $this->code . '_set_pickup_id(this.value, \'' . $type . '\', \'' . $variant . '\');">';
+		$data = '<select class="' . htmlspecialchars((string)$this->config->get($this->getPrefix() . '_map_select'), ENT_QUOTES, 'UTF-8') . ' sdek_change_point" onchange="' . $this->code . '_set_pickup_id(this.value, \'' . $type . '\', \'' . $variant . '\');">';
 
 		foreach ($points as $point) {
-			$data .= '<option value="' . $point['code'] . '" ' . ($point['code'] == $active ? 'selected="selected"' : '') . '>' . $point['address'] . '</option>';
+			$data .= '<option value="' . htmlspecialchars((string)$point['code'], ENT_QUOTES, 'UTF-8') . '" ' . ($point['code'] == $active ? 'selected="selected"' : '') . '>' . htmlspecialchars((string)$point['address'], ENT_QUOTES, 'UTF-8') . '</option>';
 		}
 
 		$data .= '</select>';
@@ -1017,6 +1402,8 @@ class Core extends \Controller {
 	}
 
 	public function setShippingTitle($title) {
+		$title = (string)$title;
+
 		$input = [
 			'{{logo}}',
 		];
@@ -1029,11 +1416,9 @@ class Core extends \Controller {
 	}
 
 	public function getShippingLogo() {
-		return '<img src="' . ($this->request->server['HTTPS'] ? HTTPS_SERVER : HTTP_SERVER) . 'image/catalog/' . $this->code . '/logo.png" / >';
-	}
+		$secure = !empty($this->request->server['HTTPS']);
 
-	public function getShippingLogoShort() {
-		return '<img src="' . ($this->request->server['HTTPS'] ? HTTPS_SERVER : HTTP_SERVER) . 'image/catalog/' . $this->code . '/logo_short.png" / >';
+		return '<img src="' . ($secure ? HTTPS_SERVER : HTTP_SERVER) . 'image/catalog/' . $this->code . '/logo.png" / >';
 	}
 
 }

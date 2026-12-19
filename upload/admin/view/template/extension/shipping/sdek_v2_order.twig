@@ -61,7 +61,7 @@
         <div class="panel-heading">
           <div class="pull-right">
             <button type="submit" form="form-orders" formaction="{{ send }}" class="btn btn-primary"><i class="fa fa-send"></i> {{ button_send }}</button>
-            <button type="submit" form="form-orders" formaction="{{ update }}" class="btn btn-default"><i class="fa fa-refresh"></i> {{ button_update_status }}</button>
+            <button type="submit" form="form-orders" formaction="{{ update }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-default"><i class="fa fa-refresh"></i> {{ button_update_status }}</button>
             <button type="submit" form="form-orders" formaction="{{ invoice }}" formtarget="_blank" class="btn btn-default"><i class="fa fa-file-pdf-o"></i> {{ button_invoice }}</button>
             <button type="submit" form="form-orders" formaction="{{ sticker }}" formtarget="_blank" class="btn btn-default"><i class="fa fa-barcode"></i> {{ button_sticker }}</button>
           </div>
@@ -100,13 +100,13 @@
                 <td class="text-right" style="white-space: nowrap;">
                   <a href="{{ order.edit }}" class="btn btn-sm btn-default" title="{{ button_edit }}"><i class="fa fa-pencil"></i></a>
                   {% if order.uuid %}
-                  <a href="{{ order.update }}" class="btn btn-sm btn-default" title="{{ button_update_status }}"><i class="fa fa-refresh"></i></a>
+                  <button type="submit" form="form-orders" formaction="{{ order.update }}" formmethod="post" name="order_id" value="{{ order.order_id }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-sm btn-default" title="{{ button_update_status }}"><i class="fa fa-refresh"></i></button>
                   <a href="{{ order.invoice }}" target="_blank" class="btn btn-sm btn-default" title="{{ button_invoice }}"><i class="fa fa-file-pdf-o"></i></a>
                   <a href="{{ order.sticker }}" target="_blank" class="btn btn-sm btn-default" title="{{ button_sticker }}"><i class="fa fa-barcode"></i></a>
                   <a href="{{ order.courier }}" class="btn btn-sm btn-default" title="{{ button_courier }}"><i class="fa fa-truck"></i></a>
-                  <a href="{{ order.remove }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-sm btn-danger" title="{{ button_delete }}"><i class="fa fa-trash-o"></i></a>
+                  <button type="submit" form="form-orders" formaction="{{ order.remove }}" formmethod="post" name="order_id" value="{{ order.order_id }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-sm btn-danger" title="{{ button_delete }}"><i class="fa fa-trash-o"></i></button>
                   {% else %}
-                  <a href="{{ order.remove_db }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-sm btn-danger" title="{{ button_delete_db }}"><i class="fa fa-times"></i></a>
+                  <button type="submit" form="form-orders" formaction="{{ order.remove_db }}" formmethod="post" name="order_id" value="{{ order.order_id }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-sm btn-danger" title="{{ button_delete_db }}"><i class="fa fa-times"></i></button>
                   {% endif %}
                 </td>
               </tr>

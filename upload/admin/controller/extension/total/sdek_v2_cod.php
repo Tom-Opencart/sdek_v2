@@ -56,6 +56,8 @@ class ControllerExtensionTotalSdekV2Cod extends Controller {
 			$data['total_sdek_v2_cod_sort_order'] = $this->config->get('total_sdek_v2_cod_sort_order');
 		}
 
+		$data = array_merge($this->language->all(), $data);
+
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');

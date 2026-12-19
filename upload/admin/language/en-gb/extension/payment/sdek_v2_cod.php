@@ -17,3 +17,4 @@ $_['text_fee_none']      = 'No fee';
 $_['text_fee_fixed']     = 'Fixed amount';
 $_['text_fee_percent']   = '% of order total';
 $_['help_fee']           = 'A fee line appears in the order totals when the SDEK Cash On Delivery Fee extension is enabled in Totals.';
+$_['text_all_zones'] = 'All Zones';

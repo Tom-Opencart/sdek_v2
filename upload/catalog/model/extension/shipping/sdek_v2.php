@@ -45,6 +45,10 @@ class ModelExtensionShippingSdekV2 extends Model {
 			return $method_data;
 		}
 
+		if (!$this->isAllowed($address)) {
+			return $this->sdek->getShippingCap();
+		}
+
 		if ($this->config->get($this->sdek->getPrefix() . '_api_login') != ''
 			&& $this->config->get($this->sdek->getPrefix() . '_api_key') != ''
 			&& $this->config->get($this->sdek->getPrefix() . '_pickup_city') != ''
@@ -57,7 +61,6 @@ class ModelExtensionShippingSdekV2 extends Model {
 			$this->shipping_city = $this->getShippingCity();
 
 			$dimensions = $this->sdek->getShippingDimensions($this->cart->getProducts());
-
 			$dimensions['weight'] *= 1000;
 
 			$this->params = [
@@ -103,10 +106,58 @@ class ModelExtensionShippingSdekV2 extends Model {
 		return $method_data;
 	}
 
+	protected function isAllowed($address) {
+		$prefix = $this->sdek->getPrefix();
+		$min_weight = (float)$this->config->get($prefix . '_min_weight');
+		$max_weight = (float)$this->config->get($prefix . '_max_weight');
+		$min_total = (float)$this->config->get($prefix . '_min_total');
+		$max_total = (float)$this->config->get($prefix . '_max_total');
+
+		if ($min_weight > 0 && $this->weight_total < $min_weight) {
+			return false;
+		}
+
+		if ($max_weight > 0 && $this->weight_total > $max_weight) {
+			return false;
+		}
+
+		if ($min_total > 0 && $this->total < $min_total) {
+			return false;
+		}
+
+		if ($max_total > 0 && $this->total > $max_total) {
+			return false;
+		}
+
+		$excluded = (string)$this->config->get($prefix . '_excluded_cities');
+
+		if ($excluded !== '' && isset($address['city'])) {
+			$city = mb_strtolower(trim($address['city']), 'UTF-8');
+
+			foreach (explode(',', $excluded) as $item) {
+				$item = trim($item);
+
+				if ($item !== '' && mb_strtolower($item, 'UTF-8') === $city) {
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
 	protected function getShippingCity() {
 		$city = trim($this->address['city']);
 		$zone = (int)$this->address['zone_id'];
-		$cache_key = $city . '_' . $zone . '_' . (int)$this->config->get($this->sdek->getPrefix() . '_consider');
+		$iso_code_2 = isset($this->address['iso_code_2']) ? $this->address['iso_code_2'] : '';
+
+		if ($iso_code_2 == '' && !empty($this->address['country_id'])) {
+			$query = $this->db->query("SELECT iso_code_2 FROM `" . DB_PREFIX . "country` WHERE country_id = '" . (int)$this->address['country_id'] . "'");
+
+			$iso_code_2 = $query->num_rows ? $query->row['iso_code_2'] : '';
+		}
+
+		$cache_key = $city . '_' . $zone . '_' . $iso_code_2 . '_' . (int)$this->config->get($this->sdek->getPrefix() . '_consider');
 		$data = $this->sdek->getCache('city', $cache_key);
 
 		if ($data === -1) {
@@ -114,14 +165,6 @@ class ModelExtensionShippingSdekV2 extends Model {
 		}
 
 		if (!$data) {
-			$iso_code_2 = isset($this->address['iso_code_2']) ? $this->address['iso_code_2'] : '';
-
-			if ($iso_code_2 == '' && !empty($this->address['country_id'])) {
-				$query = $this->db->query("SELECT iso_code_2 FROM `" . DB_PREFIX . "country` WHERE country_id = '" . (int)$this->address['country_id'] . "'");
-
-				$iso_code_2 = $query->num_rows ? $query->row['iso_code_2'] : '';
-			}
-
 			$data = $this->locator->findCity($city, $zone, $iso_code_2, (bool)$this->config->get($this->sdek->getPrefix() . '_consider'));
 
 			if ($data) {
@@ -159,8 +202,12 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$pvzs = [];
 		$postamats = [];
 		$points = [];
+		$this->points = [];
 
 		foreach ($results as $result) {
+			$type = '';
+			$points = [];
+
 			if (!$this->sdek->getShippingStatus($result['tariff_code'], $this->weight_total, $this->total, $this->address)) {
 				continue;
 			}
@@ -234,7 +281,6 @@ class ModelExtensionShippingSdekV2 extends Model {
 				'title'       => $this->sdek->getShippingTitle($result['tariff_code'], $this->address['city'], $this->shipping_city, $result['period_min'], $result['period_max'], $type = 'title', $this->active, $this->statics->get('title_inputs'), $this->statics->get('point_fields'), $points),
 				'description' => $this->sdek->getShippingTitle($result['tariff_code'], $this->address['city'], $this->shipping_city, $result['period_min'], $result['period_max'], $type = 'description', $this->active, $this->statics->get('title_inputs'), $this->statics->get('point_fields'), $points),
 				'cost'        => $cost['cost'],
-				'cost_total'  => $cost['cost_total'],
 				'sort'        => $this->config->get($this->sdek->getPrefix() . '_sort_order_' . $result['tariff_code']),
 			];
 		}
@@ -257,6 +303,25 @@ class ModelExtensionShippingSdekV2 extends Model {
 		}
 
 		return $count;
+	}
+
+	public function getPointAddress($city_code, $point_code) {
+		$point_code = trim((string)$point_code);
+
+		if ($point_code === '') {
+			return '';
+		}
+
+		$ttl = (int)$this->config->get($this->sdek->getPrefix() . '_points_ttl');
+		$points = $this->locator->getPoints((int)$city_code, $ttl > 0 ? $ttl : 24);
+
+		foreach ($points as $point) {
+			if ((string)$point['code'] === $point_code) {
+				return (string)$point['address'];
+			}
+		}
+
+		return '';
 	}
 
 	public function getPoints($shipping_city) {
@@ -374,6 +439,11 @@ class ModelExtensionShippingSdekV2 extends Model {
 
 	public function setCdekNumber($order_id, $cdek_number) {
 		$this->db->query("UPDATE `" . DB_PREFIX . $this->code . "_order` SET cdek_number = '" . $this->db->escape($cdek_number) . "' WHERE order_id = '" . (int)$order_id . "'");
+	}
+
+	public function cleanOrder($order_id) {
+		$this->db->query("UPDATE `" . DB_PREFIX . $this->code . "_order` SET number = NULL, uuid = NULL, cdek_number = NULL, intake_uuid = NULL, tracked_at = NULL, date = NOW(), status = '' WHERE order_id = '" . (int)$order_id . "'");
+		$this->db->query("DELETE FROM `" . DB_PREFIX . $this->code . "_order_status` WHERE order_id = '" . (int)$order_id . "'");
 	}
 
 	public function addOrderStatus($order_id, $status) {

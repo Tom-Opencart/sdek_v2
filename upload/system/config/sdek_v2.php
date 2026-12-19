@@ -11,6 +11,8 @@ $_['api_url_test']   = 'https://api.edu.cdek.ru/v2/';
 $_['map']            = 'https://api-maps.yandex.ru/2.1?lang=ru_RU&apikey=';
 $_['checkout_routes'] = [
 	'~^checkout/~',
+	'~^extension/module/simple$~',
+	'~^extension/module/ocheckout$~',
 	'~^extension/module/qnec$~',
 	'~^extension/quickcheckout/checkout$~',
 ];

@@ -28,9 +28,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			return;
 		}
 
-		if ($this->config->get($prefix . '_map_status')) {
-			$this->document->addScript($this->statics->get('map') . $this->config->get($prefix . '_map_key'));
-		}
+		$this->document->addScript($this->statics->get('map') . $this->config->get($prefix . '_map_key'));
 
 		$relative = 'catalog/view/javascript/' . $this->code . '/' . $this->code . '.js';
 		$absolute = DIR_APPLICATION . 'view/javascript/' . $this->code . '/' . $this->code . '.js';
@@ -113,15 +111,113 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 	}
 
 	public function setPickupId() {
-		if (!isset($this->request->post['id']) || !isset($this->request->post['type'])) {
+		if (!$this->config->get($this->sdek->getPrefix() . '_status') || !isset($this->request->post['id']) || !isset($this->request->post['type'])) {
+			return;
+		}
+
+		$type = (string)$this->request->post['type'];
+
+		if (!in_array($type, ['pvz', 'postamat'], true) || !is_scalar($this->request->post['id'])) {
 			return;
 		}
 
 		$this->resumeApiSession();
 
-		$type = (string)$this->request->post['type'];
+		$old = isset($this->session->data[$this->code][$type]) ? (string)$this->session->data[$this->code][$type] : '';
+		$new = (string)$this->request->post['id'];
 
-		$this->session->data[$this->code][$type] = $this->request->post['id'];
+		$this->session->data[$this->code][$type] = $new;
+
+		if ($old !== '' && $old !== $new && !empty($this->session->data['shipping_method']['title']) && isset($this->session->data['shipping_method']['code']) && strpos((string)$this->session->data['shipping_method']['code'], $this->code . '.') === 0) {
+			$city_code = isset($this->session->data[$this->code]['to_city']) ? (int)$this->session->data[$this->code]['to_city'] : 0;
+
+			if ($city_code > 0) {
+				$this->load->model($this->sdek->getRoute());
+
+				$old_address = $this->{$this->sdek->getModel()}->getPointAddress($city_code, $old);
+				$new_address = $this->{$this->sdek->getModel()}->getPointAddress($city_code, $new);
+
+				if ($old_address !== '' && $new_address !== '') {
+					$this->session->data['shipping_method']['title'] = str_replace($old_address, $new_address, (string)$this->session->data['shipping_method']['title']);
+				}
+			}
+		}
+	}
+
+	public function pickupState() {
+		$json = ['html' => '', 'code' => '', 'type' => '', 'active' => '', 'address' => '', 'city_code' => 0];
+
+		$this->response->addHeader('Content-Type: application/json');
+
+		if (!$this->config->get($this->sdek->getPrefix() . '_status') || empty($this->request->post['code'])) {
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
+
+		$code = (string)$this->request->post['code'];
+		$parts = explode('.', $code);
+
+		if (!isset($parts[1]) || $parts[0] !== $this->code) {
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
+
+		$segments = explode('_', $parts[1]);
+		$variant = isset($segments[2]) ? (string)(int)$segments[2] : '';
+		$type = '';
+
+		if ($variant !== '' && in_array($variant, (array)$this->statics->get('variants_pvz'), true)) {
+			$type = 'pvz';
+		} elseif ($variant !== '' && in_array($variant, (array)$this->statics->get('variants_postamat'), true)) {
+			$type = 'postamat';
+		}
+
+		if ($type === '') {
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
+
+		$json['code'] = $code;
+		$json['type'] = $type;
+
+		$city_code = isset($this->session->data[$this->code]['to_city']) ? (int)$this->session->data[$this->code]['to_city'] : 0;
+
+		if ($city_code <= 0) {
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
+
+		$this->load->language($this->sdek->getRoute());
+		$this->load->model($this->sdek->getRoute());
+
+		$model = $this->{$this->sdek->getModel()};
+		$points = $model->getPoints($city_code);
+		$active = isset($this->session->data[$this->code][$type]) ? (string)$this->session->data[$this->code][$type] : '';
+		$address = $active !== '' ? (string)$model->getPointAddress($city_code, $active) : '';
+
+		$json['city_code'] = $city_code;
+		$json['active'] = $active;
+		$json['address'] = $address;
+
+		if (empty($points)) {
+			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+
+			return;
+		}
+
+		$label = $this->language->get('text_pickup_point');
+		$select = $this->sdek->getShippingSelect($type, $variant, $active, $points);
+		$button = $this->sdek->getShippingButton($city_code, $variant, $type);
+
+		$json['html'] = '<label>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</label>'
+			. '<div class="sdek_v2_ocheckout_controls" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' . $select . ' ' . $button . '</div>'
+			. ($address !== '' ? '<div class="sdek_v2_ocheckout_address" style="margin-top:6px;">' . htmlspecialchars($address, ENT_QUOTES, 'UTF-8') . '</div>' : '');
+
+		$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
 	}
 
 	protected function resumeApiSession() {
@@ -168,9 +264,19 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 	protected function findApiSession($token_field, $token, $client_ip) {
 		$field = $token_field === 'token' ? 's.token' : 's.session_id';
 
-		$query = $this->db->query("SELECT s.api_session_id, s.session_id, s.session_name FROM `" . DB_PREFIX . "api_session` s INNER JOIN `" . DB_PREFIX . "api` a ON a.api_id = s.api_id INNER JOIN `" . DB_PREFIX . "api_ip` i ON i.api_id = a.api_id WHERE a.status = '1' AND " . $field . " = '" . $this->db->escape($token) . "' AND i.ip = '" . $this->db->escape($client_ip) . "' LIMIT 1");
+		$query = $this->db->query("SELECT s.* FROM `" . DB_PREFIX . "api_session` s INNER JOIN `" . DB_PREFIX . "api` a ON a.api_id = s.api_id INNER JOIN `" . DB_PREFIX . "api_ip` i ON i.api_id = a.api_id WHERE a.status = '1' AND " . $field . " = '" . $this->db->escape($token) . "' AND i.ip = '" . $this->db->escape($client_ip) . "' LIMIT 1");
 
-		return $query->num_rows ? $query->row : null;
+		if (!$query->num_rows) {
+			return null;
+		}
+
+		$row = $query->row;
+
+		if (!isset($row['session_name'])) {
+			$row['session_name'] = '';
+		}
+
+		return $row;
 	}
 
 	protected function markApiSession($api_session_id) {
@@ -178,119 +284,140 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 	}
 
 	public function getMap() {
-		if (isset($this->request->post['variants']) && isset($this->request->post['city_code'])) {
-			$variants = explode(',', $this->request->post['variants']);
-			$pvz_status = false;
-			$postamat_status = false;
-			$pvzs = [];
-			$postamats = [];
-			$map['data']['type'] = 'FeatureCollection';
-			$map['controls'] = ['zoomControl', 'fullscreenControl'];
-
-			$this->load->language($this->sdek->getRoute());
-			$this->load->model($this->sdek->getRoute());
-
-			foreach ($variants as $variant) {
-				$variant_part = explode('.', $variant);
-				$variant_part = explode('_', $variant_part[1]);
-
-				if (in_array((string)$variant_part[2], $this->statics->get('variants_pvz'))) {
-					$pvz_status = true;
-				} elseif (in_array((string)$variant_part[2], $this->statics->get('variants_postamat'))) {
-					$postamat_status = true;
-				}
-			}
-
-			if (!$pvz_status && !$postamat_status) {
-				return;
-			}
-
-			$points = $this->{$this->sdek->getModel()}->getPoints($this->request->post['city_code']);
-
-			if (empty($points)) {
-				return;
-			}
-
-			foreach ($points as $point) {
-				if ($point['type'] == 'PVZ') {
-					$type = 'pvz';
-					$icon = 'home';
-				} elseif ($point['type'] == 'POSTAMAT') {
-					$type = 'postamat';
-					$icon = 'cubes';
-				}
-
-				$id = $point['code'];
-				$title = '<i class="fa fa-' . $icon . '" aria-hidden="true"></i> ' . $point['address'] . ' <span class="label label-default">' . $id . '</span>';
-
-				$link = '<a class="btn btn-primary btn-block sdek_set_point" onclick="' . $this->code . '_set_pickup_id(\'' . $id . '\', \'' . $type . '\');">' . $this->language->get('text_choose_pickup') . '</a>';
-				$address_line = '<i class="fa fa-map-marker fa-fw" style="color: green;"></i> ' . $point['address'];
-				$details = [];
-
-				if (!empty($point['number'])) {
-					$details[] = '<i class="fa fa-phone fa-fw" style="color: green;"></i> ' . $point['number'];
-				}
-
-				if (!empty($point['work_time'])) {
-					$details[] = '<i class="fa fa-clock-o fa-fw" style="color: green;"></i>' . $point['work_time'];
-				}
-
-				$details[] = $this->getPointFlag('rub', $point['allowed_cod'], $this->language->get('text_cod'), $this->language->get('text_cod_no'));
-				$details[] = $this->getPointFlag('money', $point['have_cash'], $this->language->get('text_pay'), $this->language->get('text_pay_no'));
-				$details[] = $this->getPointFlag('credit-card', $point['have_cashless'], $this->language->get('text_card'), $this->language->get('text_card_no'));
-				$details[] = $point['is_dressing_room']
-					? '<i class="fa fa-female fa-fw" style="color: green;"></i> ' . $this->language->get('text_dressing_room')
-					: '<i class="fa fa-credit-card fa-fw" style="color: red;"></i> ' . $this->language->get('text_dressing_room_no');
-
-				if (!empty($point['nearest_metro_station'])) {
-					$details[] = '<i class="fa fa-subway fa-fw" style="color: green;"></i> ' . $point['nearest_metro_station'];
-				}
-
-				if (!empty($point['nearest_station'])) {
-					$details[] = '<i class="fa fa-bus fa-fw" style="color: green;"></i> ' . $point['nearest_station'];
-				}
-
-				if (!empty($point['address_comment'])) {
-					$details[] = '<i class="fa fa-map-o fa-fw" style="color: green;"></i> ' . $point['address_comment'];
-				}
-
-				$balloonContentBody = $link . $address_line . '<br>' . implode('<br>', $details);
-
-				$selected = isset($this->session->data[$this->code][$type]) ? $this->session->data[$this->code][$type] : '';
-
-				$map['data']['features'][] = [
-					'type'     => 'Feature',
-					'id'       => $id,
-					'geometry' => [
-						'type'        => 'Point',
-						'coordinates' => [
-							(float)$point['latitude'],
-							(float)$point['longitude'],
-						]
-					],
-					'properties' => [
-						'hintContent'          => $title,
-						'balloonContentHeader' => $title,
-						'balloonContentBody'   => $balloonContentBody,
-					],
-					'options' => [
-						'preset' => $point['code'] == $selected ? 'islands#darkgreenDotIcon' : 'islands#darkgreenIcon',
-					],
-					'params' => [
-						'code' => $type,
-					]
-				];
-
-				$map['delivery'][$type] = [
-					'code'    => $type,
-					'content' => '<i class="fa fa-' . $icon . '" aria-hidden="true" id="' . $this->code . '_filter_' . $type . '"></i> ' . $this->language->get('text_filter_' . $type),
-					'title'   => $this->language->get('text_filter_' . $type),
-				];
-			}
-
-			$this->response->addHeader('Content-Type: application/json');
-			$this->response->setOutput(json_encode($map));
+		if (!$this->config->get($this->sdek->getPrefix() . '_status') || !isset($this->request->post['variants']) || !isset($this->request->post['city_code']) || !is_scalar($this->request->post['variants']) || !is_scalar($this->request->post['city_code'])) {
+			return;
 		}
+
+		$variants = explode(',', (string)$this->request->post['variants']);
+		$city_code = (int)$this->request->post['city_code'];
+
+		if ($city_code <= 0) {
+			return;
+		}
+
+		$pvz_status = false;
+		$postamat_status = false;
+		$map = [
+			'data' => [
+				'type'     => 'FeatureCollection',
+				'features' => [],
+			],
+			'controls' => ['zoomControl', 'fullscreenControl'],
+			'delivery' => [],
+		];
+
+		$this->load->language($this->sdek->getRoute());
+		$this->load->model($this->sdek->getRoute());
+
+		foreach ($variants as $variant) {
+			$variant_part = explode('.', (string)$variant);
+			$variant_segments = isset($variant_part[1]) ? explode('_', $variant_part[1]) : [];
+			$variant_code = isset($variant_segments[2]) ? (string)(int)$variant_segments[2] : '';
+
+			if ($variant_code !== '' && in_array($variant_code, (array)$this->statics->get('variants_pvz'), true)) {
+				$pvz_status = true;
+			} elseif ($variant_code !== '' && in_array($variant_code, (array)$this->statics->get('variants_postamat'), true)) {
+				$postamat_status = true;
+			}
+		}
+
+		if (!$pvz_status && !$postamat_status) {
+			return;
+		}
+
+		$points = $this->{$this->sdek->getModel()}->getPoints($city_code);
+
+		if (empty($points)) {
+			return;
+		}
+
+		foreach ($points as $point) {
+			$type = '';
+			$icon = '';
+
+			if ($point['type'] == 'PVZ') {
+				$type = 'pvz';
+				$icon = 'home';
+			} elseif ($point['type'] == 'POSTAMAT') {
+				$type = 'postamat';
+				$icon = 'cubes';
+			}
+
+			if ($type === '') {
+				continue;
+			}
+
+			$raw_id = (string)$point['code'];
+			$id = htmlspecialchars($raw_id, ENT_QUOTES, 'UTF-8');
+			$address = htmlspecialchars((string)$point['address'], ENT_QUOTES, 'UTF-8');
+			$id_js = htmlspecialchars(addslashes($raw_id), ENT_QUOTES, 'UTF-8');
+			$title = '<i class="fa fa-' . $icon . '" aria-hidden="true"></i> ' . $address . ' <span class="label label-default">' . $id . '</span>';
+			$link = '<a class="btn btn-primary btn-block sdek_set_point" onclick="' . $this->code . '_set_pickup_id(\'' . $id_js . '\', \'' . $type . '\');">' . $this->language->get('text_choose_pickup') . '</a>';
+			$address_line = '<i class="fa fa-map-marker fa-fw" style="color: green;"></i> ' . $address;
+			$details = [];
+
+			if (!empty($point['number'])) {
+				$details[] = '<i class="fa fa-phone fa-fw" style="color: green;"></i> ' . htmlspecialchars((string)$point['number'], ENT_QUOTES, 'UTF-8');
+			}
+
+			if (!empty($point['work_time'])) {
+				$details[] = '<i class="fa fa-clock-o fa-fw" style="color: green;"></i>' . htmlspecialchars((string)$point['work_time'], ENT_QUOTES, 'UTF-8');
+			}
+
+			$details[] = $this->getPointFlag('rub', $point['allowed_cod'], $this->language->get('text_cod'), $this->language->get('text_cod_no'));
+			$details[] = $this->getPointFlag('money', $point['have_cash'], $this->language->get('text_pay'), $this->language->get('text_pay_no'));
+			$details[] = $this->getPointFlag('credit-card', $point['have_cashless'], $this->language->get('text_card'), $this->language->get('text_card_no'));
+			$details[] = $point['is_dressing_room']
+				? '<i class="fa fa-female fa-fw" style="color: green;"></i> ' . $this->language->get('text_dressing_room')
+				: '<i class="fa fa-credit-card fa-fw" style="color: red;"></i> ' . $this->language->get('text_dressing_room_no');
+
+			if (!empty($point['nearest_metro_station'])) {
+				$details[] = '<i class="fa fa-subway fa-fw" style="color: green;"></i> ' . htmlspecialchars((string)$point['nearest_metro_station'], ENT_QUOTES, 'UTF-8');
+			}
+
+			if (!empty($point['nearest_station'])) {
+				$details[] = '<i class="fa fa-bus fa-fw" style="color: green;"></i> ' . htmlspecialchars((string)$point['nearest_station'], ENT_QUOTES, 'UTF-8');
+			}
+
+			if (!empty($point['address_comment'])) {
+				$details[] = '<i class="fa fa-map-o fa-fw" style="color: green;"></i> ' . htmlspecialchars((string)$point['address_comment'], ENT_QUOTES, 'UTF-8');
+			}
+
+			$balloonContentBody = $link . $address_line . '<br>' . implode('<br>', $details);
+			$selected = isset($this->session->data[$this->code][$type]) ? (string)$this->session->data[$this->code][$type] : '';
+
+			$map['data']['features'][] = [
+				'type'     => 'Feature',
+				'id'       => $raw_id,
+				'geometry' => [
+					'type'        => 'Point',
+					'coordinates' => [
+						(float)$point['latitude'],
+						(float)$point['longitude'],
+					],
+				],
+				'properties' => [
+					'hintContent'          => $title,
+					'balloonContentHeader' => $title,
+					'balloonContentBody'   => $balloonContentBody,
+				],
+				'options' => [
+					'preset' => $raw_id == $selected ? 'islands#darkgreenDotIcon' : 'islands#darkgreenIcon',
+				],
+				'params' => [
+					'code' => $type,
+				],
+			];
+
+			$map['delivery'][$type] = [
+				'code'    => $type,
+				'content' => '<i class="fa fa-' . $icon . '" aria-hidden="true" id="' . $this->code . '_filter_' . $type . '"></i> ' . $this->language->get('text_filter_' . $type),
+				'title'   => $this->language->get('text_filter_' . $type),
+			];
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($map, JSON_UNESCAPED_UNICODE));
 	}
 
 	protected function getPointFlag($icon, $enabled, $enabled_text, $disabled_text) {
@@ -312,8 +439,9 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			return;
 		}
 
-		$tariff = isset($code[1]) ? (int)explode('_', $code[1])[2] : 0;
-		$point = in_array((string)$tariff, $this->statics->get('variants_pvz')) ? 'pvz' : 'postamat';
+		$segments = isset($code[1]) ? explode('_', $code[1]) : [];
+		$tariff = isset($segments[2]) ? (int)$segments[2] : 0;
+		$point = in_array((string)$tariff, (array)$this->statics->get('variants_pvz'), true) ? 'pvz' : (in_array((string)$tariff, (array)$this->statics->get('variants_postamat'), true) ? 'postamat' : '');
 		$session = isset($this->session->data[$this->code]) ? $this->session->data[$this->code] : [];
 
 		$export = [
@@ -321,7 +449,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			'from_city' => isset($session['from_city']) ? $session['from_city'] : null,
 			'to_city'   => isset($session['to_city']) ? $session['to_city'] : null,
 			'tariff'    => $tariff,
-			'pvz'       => isset($session[$point]) ? $session[$point] : null,
+			'pvz'       => $point !== '' && isset($session[$point]) ? $session[$point] : null,
 			'weight'    => isset($session['weight']) ? (int)$session['weight'] : null,
 		];
 
@@ -336,6 +464,54 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$key = (string)$this->config->get($this->sdek->getPrefix() . '_cron_key');
 
 		return $key !== '' && isset($this->request->get['cron_key']) && hash_equals($key, (string)$this->request->get['cron_key']);
+	}
+
+	protected function deleteCdekOrder($api, $uuid) {
+		$uuid = trim((string)$uuid);
+
+		if ($uuid === '') {
+			return '';
+		}
+
+		$result = $api->deleteOrder($uuid);
+
+		if ($this->sdek->isEntityNotFound($result)) {
+			return '';
+		}
+
+		if (($result['http'] < 200 || $result['http'] >= 300) && $result['http'] != 404) {
+			return $result['errors'] ? implode('; ', $result['errors']) : 'HTTP ' . $result['http'];
+		}
+
+		if ($result['http'] == 404) {
+			return '';
+		}
+
+		$last_error = '';
+
+		for ($i = 0; $i < 20; $i++) {
+			if ($i > 0) {
+				usleep(500000);
+			}
+
+			$check = $api->getOrder($uuid);
+
+			if ($this->sdek->isEntityNotFound($check) || $check['http'] == 404) {
+				return '';
+			}
+
+			if (!empty($check['errors'])) {
+				$last_error = implode('; ', $check['errors']);
+			} elseif ($check['http'] != 200) {
+				$last_error = 'HTTP ' . $check['http'];
+			} else {
+				$last_error = '';
+			}
+		}
+
+		$wait_error = (string)$this->language->get('error_order_delete_wait');
+
+		return $last_error !== '' ? $last_error : ($wait_error !== '' ? $wait_error : 'CDEK order deletion timeout');
 	}
 
 	protected function applyStatuses($order_id) {
@@ -380,6 +556,8 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			return;
 		}
 
+		$this->load->language($this->sdek->getRoute());
+
 		$prefix = $this->sdek->getPrefix();
 		$days = (int)$this->config->get($prefix . '_update_day');
 
@@ -389,9 +567,26 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$api = new SdekV2\Api($this->sdek);
 		$names = $this->statics->get('order_statuses');
 		$count = 0;
+		$errors = [];
 
 		foreach ($model->getTrackingOrders($this->config->get($prefix . '_update_statuses'), $days > 0 ? $days : 30, 100, (int)$this->statics->get('track_interval_hours')) as $row) {
 			$result = $api->getOrder($row['uuid']);
+			$creation_errors = $this->sdek->getCreationErrors($result);
+
+			if ($creation_errors) {
+				$delete_error = $this->deleteCdekOrder($api, $row['uuid']);
+
+				if ($delete_error === '') {
+					$model->cleanOrder($row['order_id']);
+					$errors[] = sprintf($this->language->get('error_order'), $row['order_id'], implode('; ', $creation_errors));
+				} else {
+					$creation_errors[] = sprintf($this->language->get('error_order_delete'), $delete_error);
+					$errors[] = sprintf($this->language->get('error_order'), $row['order_id'], implode('; ', $creation_errors));
+				}
+
+				$this->sdek->sendLog(0, 'orders/get', ['order_id' => $row['order_id'], 'uuid' => $row['uuid']], $creation_errors);
+				continue;
+			}
 
 			if ($result['http'] == 200 && isset($result['body']['entity'])) {
 				$entity = $result['body']['entity'];
@@ -400,7 +595,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 					$model->setCdekNumber($row['order_id'], $entity['cdek_number']);
 				}
 
-				if (!empty($entity['statuses'])) {
+				if (!empty($entity['statuses']) && is_array($entity['statuses'])) {
 					foreach ($entity['statuses'] as $status) {
 						if (isset($status['code']) && isset($status['date_time'])) {
 							if (!isset($status['name']) && isset($names[$status['code']])) {
@@ -420,7 +615,13 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			$count++;
 		}
 
-		$this->response->setOutput('OK ' . $count);
+		$output = 'OK ' . $count;
+
+		if ($errors) {
+			$output .= "\nERROR: " . implode("\nERROR: ", $errors);
+		}
+
+		$this->response->setOutput($output);
 	}
 
 	public function refreshPoints() {
@@ -446,6 +647,8 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			return;
 		}
 
+		$this->load->language($this->sdek->getRoute());
+
 		$attributes = $event['attributes'];
 
 		$this->load->model($this->sdek->getRoute());
@@ -458,14 +661,54 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		}
 
 		$names = $this->statics->get('order_statuses');
+		$code = strtoupper(trim((string)$attributes['code']));
+
+		if ($code === 'INVALID' && empty($row['cdek_number']) && empty($attributes['cdek_number'])) {
+			$uuid = !empty($row['uuid']) ? (string)$row['uuid'] : (isset($attributes['uuid']) ? (string)$attributes['uuid'] : '');
+
+			if ($uuid !== '') {
+				$api = new SdekV2\Api($this->sdek);
+				$delete_error = $this->deleteCdekOrder($api, $uuid);
+
+				if ($delete_error !== '') {
+					$message = sprintf($this->language->get('error_order'), $row['order_id'], sprintf($this->language->get('error_order_delete'), $delete_error));
+					$this->sdek->sendLog(0, 'webhook', $event, $message);
+					$this->response->setOutput('ERROR: ' . $message);
+					return;
+				}
+			}
+
+			$model->cleanOrder($row['order_id']);
+
+			$error = isset($names['INVALID']) ? $names['INVALID'] : 'INVALID';
+
+			foreach (['reason', 'error'] as $key) {
+				if (!empty($attributes[$key]) && is_scalar($attributes[$key])) {
+					$value = trim((string)$attributes[$key]);
+
+					if ($value !== '') {
+						$error = $value;
+						break;
+					}
+				}
+			}
+
+			$message = sprintf($this->language->get('error_order'), $row['order_id'], $error);
+
+			$this->sdek->sendLog(0, 'webhook', $event, $error);
+
+			$this->response->setOutput('ERROR: ' . $message);
+
+			return;
+		}
 
 		if (!empty($attributes['cdek_number'])) {
 			$model->setCdekNumber($row['order_id'], $attributes['cdek_number']);
 		}
 
 		$model->addOrderStatus($row['order_id'], [
-			'code'      => $attributes['code'],
-			'name'      => isset($names[$attributes['code']]) ? $names[$attributes['code']] : '',
+			'code'      => $code,
+			'name'      => isset($names[$code]) ? $names[$code] : '',
 			'date_time' => isset($attributes['status_date_time']) ? $attributes['status_date_time'] : (isset($event['date_time']) ? $event['date_time'] : 'now'),
 			'city'      => isset($attributes['city_name']) ? $attributes['city_name'] : '',
 		]);
@@ -534,6 +777,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 	public function editOrderAfter($route, $data = null) {
 		if (isset($data[0]) && isset($data[1]['shipping_code'])) {
+			$this->cleanOrderShippingTitle((int)$data[0], $data[1]);
 			$this->syncExportOrder((int)$data[0], $data[1]['shipping_code']);
 		}
 	}

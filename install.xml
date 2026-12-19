@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <modification>
   <code>sdek_v2</code>
-  <name>СДЭК v2: доставка и отправка заказов</name>
+  <name>СДЭК: доставка и заказы</name>
   <version>1.0.0</version>
   <author>Tom</author>
   <link>https://github.com/Tom-Opencart/sdek_v2</link>
@@ -31,6 +31,64 @@
 			}
 		}
 ]]></add>
+    </operation>
+  </file>
+  <file path="catalog/controller/extension/module/ocheckout.php">
+    <operation error="skip">
+      <search><![CDATA[// Map delivery needs a confirmed point.]]></search>
+      <add position="before"><![CDATA[		if ($has_shipping && strpos((string)$selected_shipping, 'sdek_v2.') === 0 && $this->config->get('shipping_sdek_v2_status')) {
+			$sdek_v2_parts = explode('.', (string)$selected_shipping);
+			$sdek_v2_segments = isset($sdek_v2_parts[1]) ? explode('_', $sdek_v2_parts[1]) : array();
+			$sdek_v2_tariff = isset($sdek_v2_segments[2]) ? (string)(int)$sdek_v2_segments[2] : '';
+
+			if ($sdek_v2_tariff !== '') {
+				$sdek_v2_statics = new Config();
+				$sdek_v2_statics->load('sdek_v2');
+				$sdek_v2_type = '';
+
+				if (in_array($sdek_v2_tariff, (array)$sdek_v2_statics->get('variants_pvz'), true)) {
+					$sdek_v2_type = 'pvz';
+				} elseif (in_array($sdek_v2_tariff, (array)$sdek_v2_statics->get('variants_postamat'), true)) {
+					$sdek_v2_type = 'postamat';
+				}
+
+				if ($sdek_v2_type !== '' && empty($this->session->data['sdek_v2'][$sdek_v2_type])) {
+					$this->load->language('extension/shipping/sdek_v2');
+					$errors['shipping_method'] = $this->language->get('error_pickup');
+				}
+			}
+		}
+
+		]]></add>
+    </operation>
+  </file>
+  <file path="catalog/controller/checkout/uni_checkout.php">
+    <operation error="skip">
+      <search><![CDATA[//payment method]]></search>
+      <add position="before"><![CDATA[		if ($this->cart->hasProducts() && $validate_address && isset($this->request->post['shipping_method']) && strpos((string)$this->request->post['shipping_method'], 'sdek_v2.') === 0 && $this->config->get('shipping_sdek_v2_status')) {
+			$sdek_v2_parts = explode('.', (string)$this->request->post['shipping_method']);
+			$sdek_v2_segments = isset($sdek_v2_parts[1]) ? explode('_', $sdek_v2_parts[1]) : array();
+			$sdek_v2_tariff = isset($sdek_v2_segments[2]) ? (string)(int)$sdek_v2_segments[2] : '';
+
+			if ($sdek_v2_tariff !== '') {
+				$sdek_v2_statics = new Config();
+				$sdek_v2_statics->load('sdek_v2');
+				$sdek_v2_type = '';
+
+				if (in_array($sdek_v2_tariff, (array)$sdek_v2_statics->get('variants_pvz'), true)) {
+					$sdek_v2_type = 'pvz';
+				} elseif (in_array($sdek_v2_tariff, (array)$sdek_v2_statics->get('variants_postamat'), true)) {
+					$sdek_v2_type = 'postamat';
+				}
+
+				if ($sdek_v2_type !== '' && empty($this->session->data['sdek_v2'][$sdek_v2_type])) {
+					$this->load->language('extension/shipping/sdek_v2');
+					$json['error']['shipping_method'] = $this->language->get('error_pickup');
+				}
+			}
+		}
+
+		]]></add>
     </operation>
   </file>
 </modification>

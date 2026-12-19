@@ -30,6 +30,7 @@
     <p class="toc-heading">На этой странице</p>
     <ul class="section-nav">
       <li class="lvl-2"><a href="#vozmozhnosti">Возможности</a></li>
+      <li class="lvl-2"><a href="#adaptacii">Адаптации</a></li>
       <li class="lvl-2"><a href="#trebovaniya">Требования</a></li>
       <li class="lvl-2"><a href="#ssylki">Ссылки</a></li>
     </ul>
@@ -55,6 +56,14 @@
       <li>Квитанция, этикетка, вызов курьера.</li>
       <li>Трекинг статусов через cron или вебхук.</li>
       <li>Заглушка «доставка невозможна» и уведомления об ошибках API.</li>
+      </ul>
+      <h2 id="adaptacii">Адаптации</h2>
+      <p>Модуль адаптирован для популярных решений оформления заказа и управления доставкой и оплатой:</p>
+      <ul>
+      <li><strong>Simple 4.x</strong> — выбор ПВЗ и постамата списком или на карте, проверка пункта и сохранение способа доставки в заказ. Поддерживаются переключатели и выпадающий список. Подробнее: <a href="storefront.html#simple">Simple</a>.</li>
+      <li><strong>oCheckout 1.0</strong> — название тарифа без HTML, блок выбора ПВЗ и постамата под способами доставки, проверка пункта и обновление итогов заказа. Подробнее: <a href="storefront.html#ocheckout">oCheckout</a>.</li>
+      <li><strong>UniShop2 3.7</strong> — блок выбора ПВЗ и постамата под способами доставки, проверка пункта и обновление способов доставки, оплаты и итогов заказа. Подробнее: <a href="storefront.html#unishop2">UniShop2</a>.</li>
+      <li><strong>Filterit 2.7.6</strong> — работа с правилами и масками Filterit по кодам тарифов СДЭК и оплаты; выбор ПВЗ сохраняется, если Filterit заменил название или описание тарифа; для способов оплаты Filterit наложенный платёж включается вручную (например <code>filterit.0</code>). Filterit не меняет oCheckout, а на UniShop2 3.7 применяет патчи не полностью. Подробнее: <a href="storefront.html#filterit">Filterit</a>.</li>
       </ul>
       <h2 id="trebovaniya">Требования</h2>
       <ul>
