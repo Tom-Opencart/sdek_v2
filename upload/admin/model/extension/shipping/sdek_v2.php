@@ -270,6 +270,22 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$this->db->query("DELETE FROM `" . DB_PREFIX . $this->code . "_order_status` WHERE order_id = '" . (int)$order_id . "'");
 	}
 
+	protected function decode($value) {
+		return trim(html_entity_decode((string)$value, ENT_QUOTES, 'UTF-8'));
+	}
+
+	protected function buildMoney($value, $vat_rate, $vat_sum) {
+		$data = ['value' => $value];
+
+		if ($vat_rate !== '') {
+			$rate = (float)$vat_rate;
+			$data['vat_rate'] = $rate;
+			$data['vat_sum'] = $vat_sum !== '' ? round((float)$vat_sum, 2) : round($value * $rate / (100 + $rate), 2);
+		}
+
+		return $data;
+	}
+
 	protected function toNumber($value, $default = 0) {
 		return $value > 0 ? $value : $default;
 	}
@@ -369,13 +385,13 @@ class ModelExtensionShippingSdekV2 extends Model {
 
 			$price = round($price, 2);
 
-			$sku = $info && $info['sku'] !== '' ? $info['sku'] : $product['model'];
+			$sku = $this->decode($info && $info['sku'] !== '' ? $info['sku'] : $product['model']);
 
 			$items[] = [
 				'order_product_id' => (int)$product['order_product_id'],
 				'product_id'       => (int)$product['product_id'],
-				'name'             => mb_substr($product['name'], 0, 255),
-				'ware_key'         => mb_substr((string)($sku !== '' ? $sku : $product['product_id']), 0, 20),
+				'name'             => mb_substr($this->decode($product['name']), 0, 255),
+				'ware_key'         => mb_substr((string)($sku !== '' ? $sku : $product['product_id']), 0, 50),
 				'quantity'         => $quantity,
 				'weight'           => $weight,
 				'length'           => $length,
@@ -464,11 +480,11 @@ class ModelExtensionShippingSdekV2 extends Model {
 		}
 
 		if ($number === '') {
-			$number_prefix = trim((string)$this->config->get($prefix . '_order_number_prefix'));
+			$number_prefix = $this->decode($this->config->get($prefix . '_order_number_prefix'));
 			$number = $number_prefix . (string)(int)$order_id;
 		}
 
-		$number = trim($number);
+		$number = trim(preg_replace('/[^\x20-\x7E]/', '', $number));
 
 		if ($number === '') {
 			$number = (string)(int)$order_id;
@@ -527,18 +543,10 @@ class ModelExtensionShippingSdekV2 extends Model {
 			$width = isset($item_overrides['width']) ? (float)$item_overrides['width'] : (float)$base_item['width'];
 			$height = isset($item_overrides['height']) ? (float)$item_overrides['height'] : (float)$base_item['height'];
 			$quantity = isset($item_overrides['quantity']) ? max(1, (int)$item_overrides['quantity']) : (int)$base_item['quantity'];
-			$ware_key = isset($item_overrides['ware_key']) && trim((string)$item_overrides['ware_key']) !== '' ? mb_substr(trim((string)$item_overrides['ware_key']), 0, 20) : $base_item['ware_key'];
+			$ware_key = isset($item_overrides['ware_key']) && trim((string)$item_overrides['ware_key']) !== '' ? mb_substr(trim((string)$item_overrides['ware_key']), 0, 50) : $base_item['ware_key'];
 			$item_name = isset($item_overrides['comment']) && trim((string)$item_overrides['comment']) !== '' ? mb_substr(trim((string)$item_overrides['comment']), 0, 255) : $base_item['name'];
 
-			$payment_data = ['value' => $payment];
-
-			if ($vat_rate !== '') {
-				$payment_data['vat_rate'] = (float)$vat_rate;
-			}
-
-			if ($vat_sum !== '') {
-				$payment_data['vat_sum'] = round((float)$vat_sum, 2);
-			}
+			$payment_data = $this->buildMoney($payment, $vat_rate, $vat_sum);
 
 			$items[] = [
 				'op'       => $op,
@@ -631,15 +639,15 @@ class ModelExtensionShippingSdekV2 extends Model {
 
 		$recipient_name = isset($overrides['recipient_name'])
 			? trim((string)$overrides['recipient_name'])
-			: trim((string)$order['shipping_firstname'] . ' ' . (string)$order['shipping_lastname']);
+			: $this->decode((string)$order['shipping_firstname'] . ' ' . (string)$order['shipping_lastname']);
 
 		if ($recipient_name === '') {
-			$recipient_name = trim((string)$order['firstname'] . ' ' . (string)$order['lastname']);
+			$recipient_name = $this->decode((string)$order['firstname'] . ' ' . (string)$order['lastname']);
 		}
 
 		$recipient_phone = isset($overrides['recipient_phone'])
 			? trim((string)$overrides['recipient_phone'])
-			: trim((string)$order['telephone']);
+			: $this->decode($order['telephone']);
 
 		$phone = preg_replace('/[^0-9+]/', '', $recipient_phone);
 
@@ -650,46 +658,55 @@ class ModelExtensionShippingSdekV2 extends Model {
 
 		$recipient_email = isset($overrides['recipient_email'])
 			? trim((string)$overrides['recipient_email'])
-			: trim((string)$order['email']);
+			: $this->decode($order['email']);
 
 		if ($recipient_email !== '') {
 			$recipient['email'] = $recipient_email;
 		}
 
-		$comment = isset($overrides['comment']) ? trim((string)$overrides['comment']) : trim((string)$order['comment']);
+		$comment = isset($overrides['comment']) ? trim((string)$overrides['comment']) : $this->decode($order['comment']);
 
-		$delivery_recipient_cost = ['value' => $delivery_cost];
+		$type = (int)$this->config->get($prefix . '_order_type') == 2 ? 2 : 1;
 
-		if ($delivery_vat_rate !== '') {
-			$delivery_recipient_cost['vat_rate'] = (float)$delivery_vat_rate;
-		}
-
-		if ($delivery_vat_sum !== '') {
-			$delivery_recipient_cost['vat_sum'] = round((float)$delivery_vat_sum, 2);
+		if ($type == 2) {
+			foreach ($packages as $key => $package) {
+				unset($packages[$key]['items']);
+			}
 		}
 
 		$payload = [
-			'type'                    => (int)$this->config->get($prefix . '_order_type') == 2 ? 2 : 1,
-			'number'                  => $this->getOrderNumber($order_id, $overrides),
-			'tariff_code'             => (int)$row['tariff_code'],
-			'comment'                 => mb_substr($comment, 0, 255),
-			'recipient'               => $recipient,
-			'packages'                => $packages,
-			'delivery_recipient_cost' => $delivery_recipient_cost,
+			'type'        => $type,
+			'number'      => $this->getOrderNumber($order_id, $overrides),
+			'tariff_code' => (int)$row['tariff_code'],
+			'comment'     => mb_substr($comment, 0, 255),
+			'recipient'   => $recipient,
+			'packages'    => $packages,
 		];
+
+		if ($type == 1) {
+			$payload['delivery_recipient_cost'] = $this->buildMoney($delivery_cost, $delivery_vat_rate, $delivery_vat_sum);
+		}
 
 		$allowed = [];
 
 		foreach ((array)$this->statics->get('services') as $service) {
 			if (isset($service['code'])) {
-				$allowed[] = $service['code'];
+				$allowed[$service['code']] = $service;
 			}
 		}
 
 		$service_list = [];
 
-		foreach (array_merge((array)$this->config->get($prefix . '_services'), (array)$services) as $code) {
-			if (in_array($code, $allowed, true) && !in_array(['code' => $code], $service_list, true)) {
+		foreach (array_unique(array_merge((array)$this->config->get($prefix . '_services'), (array)$services)) as $code) {
+			if (!isset($allowed[$code])) {
+				continue;
+			}
+
+			if ($code === 'REVERSE') {
+				$payload['has_reverse_order'] = true;
+			} elseif (isset($allowed[$code]['parameter'])) {
+				$service_list[] = ['code' => $code, 'parameter' => $allowed[$code]['parameter']];
+			} else {
 				$service_list[] = ['code' => $code];
 			}
 		}
@@ -703,11 +720,11 @@ class ModelExtensionShippingSdekV2 extends Model {
 		} else {
 			$to_address = isset($overrides['to_address'])
 				? trim((string)$overrides['to_address'])
-				: trim((string)$order['shipping_address_1'] . ' ' . (string)$order['shipping_address_2']);
+				: $this->decode((string)$order['shipping_address_1'] . ' ' . (string)$order['shipping_address_2']);
 
 			$to_city = isset($overrides['to_city'])
 				? trim((string)$overrides['to_city'])
-				: trim((string)$order['shipping_city']);
+				: $this->decode($order['shipping_city']);
 
 			$to_city_code = isset($overrides['to_city_code'])
 				? (int)$overrides['to_city_code']
@@ -722,27 +739,32 @@ class ModelExtensionShippingSdekV2 extends Model {
 			}
 
 			if ($order['shipping_postcode']) {
-				$to['postal_code'] = $order['shipping_postcode'];
+				$to['postal_code'] = $this->decode($order['shipping_postcode']);
 			}
 
 			$payload['to_location'] = $to;
 		}
 
-		$shipment_point = trim((string)$this->config->get($prefix . '_shipment_point'));
+		$shipment_point = $this->decode($this->config->get($prefix . '_shipment_point'));
 
-		if ($shipment_point !== '') {
+		if ($shipment_point !== '' && $this->sdek->isWarehouseVariant($row['tariff_code'])) {
 			$payload['shipment_point'] = $shipment_point;
 		} else {
-			$payload['from_location'] = [
-				'code'    => (int)$this->config->get($prefix . '_pickup_city'),
-				'address' => (string)$this->config->get($prefix . '_from_address'),
-			];
+			$payload['from_location'] = ['code' => (int)$this->config->get($prefix . '_pickup_city')];
+			$from_address = $this->decode($this->config->get($prefix . '_from_address'));
+
+			if ($from_address !== '') {
+				$payload['from_location']['address'] = $from_address;
+			}
 		}
 
 		if ($payload['type'] == 2) {
+			$sender_name = $this->decode($this->config->get($prefix . '_sender_name'));
+
 			$payload['sender'] = [
-				'name'   => (string)$this->config->get($prefix . '_sender_name'),
-				'phones' => [['number' => (string)$this->config->get($prefix . '_sender_phone')]],
+				'company' => $sender_name,
+				'name'    => $sender_name,
+				'phones'  => [['number' => preg_replace('/[^0-9+]/', '', (string)$this->config->get($prefix . '_sender_phone'))]],
 			];
 		}
 
@@ -764,7 +786,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 			$value = trim((string)$overrides[$override_key]);
 
 			if ($value !== '') {
-				$seller[$api_key] = mb_substr($value, 0, 255);
+				$seller[$api_key] = mb_substr($value, 0, $api_key === 'inn' ? 12 : 255);
 			}
 		}
 

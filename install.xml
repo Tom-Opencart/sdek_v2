@@ -4,7 +4,7 @@
   <name>СДЭК: доставка и заказы</name>
   <version>1.0.0</version>
   <author>Tom</author>
-  <link>https://github.com/Tom-Opencart/sdek_v2</link>
+  <link>https://opencartforum.com.ru/</link>
   <file path="catalog/controller/checkout/simplecheckout_shipping.php">
     <operation error="skip">
       <search><![CDATA[private function validator($shippingMethod) {]]></search>

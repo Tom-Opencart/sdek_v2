@@ -474,6 +474,8 @@ class Core extends \Controller {
 		if ($http < 200 || $http >= 300 || $curl_error !== '') {
 			$this->sendLog(0, $method, $params, [$result, $info]);
 			$this->notifyApiError($method, $url, $result, $http, $curl_error);
+
+			$result = null;
 		} else {
 			if ($this->config->get($this->getPrefix() . '_log_extend')) {
 				$log_data = $result;
@@ -542,13 +544,13 @@ class Core extends \Controller {
 
 	public function setCache($method, $postfix, $data, $ignore = false) {
 		if ($this->config->get($this->getPrefix() . '_cache') || $ignore) {
-			$this->cache->set($this->code . '.' . $method . '.' . base64_encode($postfix), $data);
+			$this->cache->set($this->code . '.' . $method . '.' . md5((string)$postfix), $data);
 		}
 	}
 
 	public function getCache($method, $postfix = '', $ignore = false) {
 		if ($this->config->get($this->getPrefix() . '_cache') || $ignore) {
-			return $this->cache->get($this->code . '.' . $method . '.' . base64_encode($postfix));
+			return $this->cache->get($this->code . '.' . $method . '.' . md5((string)$postfix));
 		}
 	}
 
@@ -821,7 +823,7 @@ class Core extends \Controller {
 			'weight_class_id'        => $this->config->get($prefix . '_weight_class_id'),
 			'length_class_id'        => $this->config->get($prefix . '_length_class_id'),
 			'default_type'           => (bool)$this->config->get($prefix . '_default_type'),
-			'default_weight'         => (float)$this->getValue('default_weight', 1),
+			'default_weight'         => (float)($this->config->has($prefix . '_default_weight') ? $this->config->get($prefix . '_default_weight') : 1),
 			'default_length'         => (float)$this->config->get($prefix . '_default_length'),
 			'default_width'          => (float)$this->config->get($prefix . '_default_width'),
 			'default_height'         => (float)$this->config->get($prefix . '_default_height'),
@@ -1059,6 +1061,13 @@ class Core extends \Controller {
 		return $status;
 	}
 
+	public function isWarehouseVariant($variant) {
+		$statics = new \Config();
+		$statics->load($this->code);
+
+		return in_array((string)$variant, (array)$statics->get('variants_shipment'), true);
+	}
+
 	public function isPickupVariant($variant) {
 		$statics = new \Config();
 		$statics->load($this->code);
@@ -1255,7 +1264,7 @@ class Core extends \Controller {
 		return $result;
 	}
 
-	public function getShippingTitle($variant, $city, $city_code, $min, $max, $type, $active, $title_inputs, $point_fields, $points) {
+	public function getShippingTitle($variant, $city, $city_code, $min, $max, $type, $active, $title_inputs, $point_fields, $points, $range = []) {
 		$statics = new \Config();
 		$statics->load($this->code);
 
@@ -1293,7 +1302,7 @@ class Core extends \Controller {
 			'from_city'    => $this->config->get($this->getPrefix() . '_pickup_city_name'),
 			'to_city'      => $this->getUpperFirst($city),
 			'days'         => $this->getShippingDays($variant, $min, $max),
-			'date'         => $this->getShippingDate($variant, $min, $max),
+			'date'         => $this->getShippingDate($variant, $min, $max, $range),
 			'address'      => $hide_address ? '' : $address,
 			'address_full' => $address_full,
 			'phone'        => $phone,
@@ -1303,7 +1312,7 @@ class Core extends \Controller {
 			'button'       => $button,
 		];
 
-		return html_entity_decode(str_replace($title_inputs, $title_outputs, $template));
+		return str_replace($title_inputs, $title_outputs, html_entity_decode($template, ENT_QUOTES, 'UTF-8'));
 	}
 
 	public function getShippingDays($variant, $min, $max, $separator = '-') {
@@ -1338,7 +1347,7 @@ class Core extends \Controller {
 		return $word[ ($num%100>4 && $num%100<20)? 2: [2, 0, 1, 1, 1, 2][min($num%10, 5)] ];
 	}
 
-	public function getShippingDate($variant, $min, $max, $separator = '-') {
+	public function getShippingDate($variant, $min, $max, $range = [], $separator = '-') {
 		$add = (int)$this->config->get($this->getPrefix() . '_add_day_' . $variant) + (int)$this->config->get($this->getPrefix() . '_add_days');
 		$timezone = (string)$this->config->get($this->getPrefix() . '_timezone');
 
@@ -1348,9 +1357,16 @@ class Core extends \Controller {
 			$zone = new \DateTimeZone(date_default_timezone_get());
 		}
 
-		$now = new \DateTime('now', $zone);
-		$min_date = (clone $now)->modify('+' . ((int)$min + $add) . ' days');
-		$max_date = (clone $now)->modify('+' . ((int)$max + $add) . ' days');
+		if (!empty($range['min']) && !empty($range['max']) && strtotime($range['min']) && strtotime($range['max'])) {
+			$min_date = (new \DateTime($range['min'], $zone))->modify('+' . $add . ' days');
+			$max_date = (new \DateTime($range['max'], $zone))->modify('+' . $add . ' days');
+		} else {
+			$add += max(0, (int)$this->config->get($this->getPrefix() . '_send_days'));
+			$now = new \DateTime('now', $zone);
+			$min_date = (clone $now)->modify('+' . ((int)$min + $add) . ' days');
+			$max_date = (clone $now)->modify('+' . ((int)$max + $add) . ' days');
+		}
+
 		$months = [1 => 'янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
 		$min = $min_date->format('d') . ' ' . $months[(int)$min_date->format('n')];
@@ -1415,10 +1431,27 @@ class Core extends \Controller {
 		return html_entity_decode(str_replace($input, $output, $title));
 	}
 
+	public function getPlainShippingTitle($title) {
+		$title = (string)$title;
+
+		if (strpos($title, '<') === false) {
+			return $title;
+		}
+
+		$title = preg_replace('/<select\b[^>]*>.*?<\/select>/is', ' ', $title);
+		$title = preg_replace('/<a\b[^>]*>.*?<\/a>/is', ' ', $title);
+		$title = preg_replace('/<img\b[^>]*>/i', ' ', $title);
+		$title = html_entity_decode(strip_tags($title), ENT_QUOTES, 'UTF-8');
+		$title = str_replace(['<', '>'], ' ', $title);
+		$title = preg_replace('/[\s\x{00A0}]+/u', ' ', $title);
+
+		return trim($title);
+	}
+
 	public function getShippingLogo() {
 		$secure = !empty($this->request->server['HTTPS']);
 
-		return '<img src="' . ($secure ? HTTPS_SERVER : HTTP_SERVER) . 'image/catalog/' . $this->code . '/logo.png" / >';
+		return '<img src="' . ($secure ? HTTPS_SERVER : HTTP_SERVER) . 'image/catalog/' . $this->code . '/logo.png" />';
 	}
 
 }

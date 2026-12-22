@@ -39,7 +39,8 @@ class Api {
 	}
 
 	private function getToken() {
-		$data = $this->sdek->getCache('token');
+		$token_key = $this->getUrl('') . '|' . $this->getClientId() . '|' . $this->getClientSecret();
+		$data = $this->sdek->getCache('token', $token_key, true);
 
 		if (is_array($data) && isset($data['token'], $data['expire']) && $data['expire'] > date('Y-m-d H:i:s')) {
 			$token = $data['token'];
@@ -63,20 +64,22 @@ class Api {
 
 			$raw = curl_exec($ch);
 			$result = is_string($raw) ? json_decode($raw, true) : null;
+			$curl_error = curl_error($ch);
+			$http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
 			curl_close($ch);
 
 			if (isset($result['access_token'])) {
 				$token = $result['access_token'];
 				$expires_in = isset($result['expires_in']) ? (int)$result['expires_in'] : 3600;
-				$date = new \DateTime('+' . $expires_in . ' seconds');
+				$date = new \DateTime('+' . max(60, $expires_in - 60) . ' seconds');
 				$expire = $date->format('Y-m-d H:i:s');
 
-				$this->sdek->sendLog(1, 'token', $params, 'Успешное получение токена api');
+				$this->sdek->sendLog(1, 'token', ['grant_type' => 'client_credentials'], 'Успешное получение токена api');
 
-				$this->sdek->setCache('token', '', ['token' => $token, 'expire' => $expire], true);
+				$this->sdek->setCache('token', $token_key, ['token' => $token, 'expire' => $expire], true);
 			} else {
-				$this->sdek->sendLog(0, 'token', $params, $result);
+				$this->sdek->sendLog(0, 'token', ['grant_type' => 'client_credentials'], ['http' => $http, 'curl' => $curl_error, 'body' => $result]);
 
 				return;
 			}

@@ -103,7 +103,7 @@
               </div>
               <div class="col-sm-4">
                 <label class="control-label">{{ entry_seller_inn }}</label>
-                <input type="text" name="order[{{ order.order_id }}][seller_inn]" value="{{ order.seller_inn|e }}" maxlength="255" class="form-control" />
+                <input type="text" name="order[{{ order.order_id }}][seller_inn]" value="{{ order.seller_inn|e }}" maxlength="12" class="form-control" />
               </div>
               <div class="col-sm-4">
                 <label class="control-label">{{ entry_seller_phone }}</label>
@@ -213,7 +213,7 @@
             {% endfor %}
           </div>
           {% if order.payload %}
-          <pre style="margin-top: 15px; max-height: 260px; overflow: auto;">{{ order.payload }}</pre>
+          <pre style="margin-top: 15px; max-height: 260px; overflow: auto;">{{ order.payload|e }}</pre>
           {% endif %}
         </div>
       </div>
@@ -413,16 +413,14 @@ $('input.sdek-v2-city-name').autocomplete({
       }
     });
   },
-  'select': function(event, ui) {
-    $(this).val(ui.item.label);
+  'select': function(item) {
+    $(this).val(item['label']);
 
     var $panel = $(this).closest('.sdek-v2-order');
 
-    $panel.find('input.sdek-v2-city-code').val(ui.item.value);
+    $panel.find('input.sdek-v2-city-code').val(item['value']);
     $panel.find('input.sdek-v2-point').val('');
     sdekLoadPoints($panel);
-
-    return false;
   }
 });
 

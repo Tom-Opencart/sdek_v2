@@ -110,6 +110,22 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		return false;
 	}
 
+	public function cleanConfirmTitle(&$route, &$args = null) {
+		if (empty($this->session->data['shipping_method']['title']) || empty($this->session->data['shipping_method']['code'])) {
+			return;
+		}
+
+		if (strpos((string)$this->session->data['shipping_method']['code'], $this->code . '.') !== 0) {
+			return;
+		}
+
+		$plain = $this->sdek->getPlainShippingTitle($this->session->data['shipping_method']['title']);
+
+		if ($plain !== '') {
+			$this->session->data['shipping_method']['title'] = $plain;
+		}
+	}
+
 	public function setPickupId() {
 		if (!$this->config->get($this->sdek->getPrefix() . '_status') || !isset($this->request->post['id']) || !isset($this->request->post['type'])) {
 			return;
@@ -597,7 +613,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 				if (!empty($entity['statuses']) && is_array($entity['statuses'])) {
 					foreach ($entity['statuses'] as $status) {
-						if (isset($status['code']) && isset($status['date_time'])) {
+						if (isset($status['code']) && isset($status['date_time']) && empty($status['deleted'])) {
 							if (!isset($status['name']) && isset($names[$status['code']])) {
 								$status['name'] = $names[$status['code']];
 							}
@@ -643,7 +659,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 		$event = json_decode(file_get_contents('php://input'), true);
 
-		if (!is_array($event) || !isset($event['type']) || $event['type'] != 'ORDER_STATUS' || empty($event['attributes']['code'])) {
+		if (!is_array($event) || !isset($event['type']) || $event['type'] != 'ORDER_STATUS' || empty($event['attributes']['code']) || !empty($event['attributes']['deleted'])) {
 			return;
 		}
 
@@ -654,7 +670,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->load->model($this->sdek->getRoute());
 
 		$model = $this->{$this->sdek->getModel()};
-		$row = $model->findOrderByEvent(isset($attributes['number']) ? (string)$attributes['number'] : '', isset($attributes['cdek_number']) ? (string)$attributes['cdek_number'] : '');
+		$row = $model->findOrderByEvent(isset($event['uuid']) && is_scalar($event['uuid']) ? (string)$event['uuid'] : '', isset($attributes['number']) ? (string)$attributes['number'] : '', isset($attributes['cdek_number']) ? (string)$attributes['cdek_number'] : '');
 
 		if (!$row) {
 			return;
@@ -718,23 +734,6 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->response->setOutput('OK');
 	}
 
-	protected function getPlainShippingTitle($title) {
-		$title = (string)$title;
-
-		if (strpos($title, '<') === false) {
-			return $title;
-		}
-
-		$title = preg_replace('/<select\b[^>]*>.*?<\/select>/is', ' ', $title);
-		$title = preg_replace('/<a\b[^>]*>.*?<\/a>/is', ' ', $title);
-		$title = preg_replace('/<img\b[^>]*>/i', ' ', $title);
-		$title = strip_tags($title);
-		$title = html_entity_decode($title, ENT_QUOTES, 'UTF-8');
-		$title = preg_replace('/[\s\x{00A0}]+/u', ' ', $title);
-
-		return trim($title);
-	}
-
 	protected function cleanOrderShippingTitle($order_id, $data) {
 		$shipping_code = isset($data['shipping_code']) ? (string)$data['shipping_code'] : '';
 		$title = isset($data['shipping_method']) ? (string)$data['shipping_method'] : '';
@@ -743,7 +742,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			return;
 		}
 
-		$plain = $this->getPlainShippingTitle($title);
+		$plain = $this->sdek->getPlainShippingTitle($title);
 
 		if ($plain !== '' && $plain !== $title) {
 			$this->db->query("UPDATE `" . DB_PREFIX . "order` SET shipping_method = '" . $this->db->escape($plain) . "' WHERE order_id = '" . (int)$order_id . "'");
@@ -756,7 +755,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 				}
 
 				$total_title = (string)$total['title'];
-				$total_plain = $this->getPlainShippingTitle($total_title);
+				$total_plain = $this->sdek->getPlainShippingTitle($total_title);
 
 				if ($total_plain !== '' && $total_plain !== $total_title) {
 					$this->db->query("UPDATE `" . DB_PREFIX . "order_total` SET title = '" . $this->db->escape($total_plain) . "' WHERE order_id = '" . (int)$order_id . "' AND code = 'shipping'");

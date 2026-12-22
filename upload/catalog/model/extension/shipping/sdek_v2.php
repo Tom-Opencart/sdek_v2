@@ -64,6 +64,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 			$dimensions['weight'] *= 1000;
 
 			$this->params = [
+				'type'           => (int)$this->config->get($this->sdek->getPrefix() . '_order_type') == 2 ? 2 : 1,
 				'currency'       => 1,
 				'lang'           => 'rus',
 				'from_location'  => [
@@ -92,7 +93,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 			$this->session->data[$this->code]['to_city'] = $this->params['to_location']['code'];
 			$this->session->data[$this->code]['weight'] = $this->params['packages'][0]['weight'];
 
-			$results = $this->getCost();
+			$results = (int)$this->shipping_city > 0 ? $this->getCost() : [];
 
 			if (!empty($results)) {
 				$method_data = $this->sdek->getShippingQuote($results, $this->points, $this->active);
@@ -174,11 +175,13 @@ class ModelExtensionShippingSdekV2 extends Model {
 			} else {
 				$this->sdek->sendLog(0, 'city', ['city' => $city, 'zone_id' => $zone]);
 
-				$this->sdek->setCache('city', $cache_key, -1);
+				if ($data !== false) {
+					$this->sdek->setCache('city', $cache_key, -1);
+				}
 			}
 		}
 
-		return $data;
+		return (int)$data;
 	}
 
 	protected function getCost() {
@@ -276,10 +279,12 @@ class ModelExtensionShippingSdekV2 extends Model {
 
 			$cost = $this->sdek->getShippingCost($result['tariff_code'], $result['delivery_sum'], $this->total, $this->sub_total, $this->weight_total, $this->address);
 
+			$range = isset($result['delivery_date_range']) && is_array($result['delivery_date_range']) ? $result['delivery_date_range'] : [];
+
 			$data[] = [
 				'code'        => $result['tariff_code'],
-				'title'       => $this->sdek->getShippingTitle($result['tariff_code'], $this->address['city'], $this->shipping_city, $result['period_min'], $result['period_max'], $type = 'title', $this->active, $this->statics->get('title_inputs'), $this->statics->get('point_fields'), $points),
-				'description' => $this->sdek->getShippingTitle($result['tariff_code'], $this->address['city'], $this->shipping_city, $result['period_min'], $result['period_max'], $type = 'description', $this->active, $this->statics->get('title_inputs'), $this->statics->get('point_fields'), $points),
+				'title'       => $this->sdek->getShippingTitle($result['tariff_code'], $this->address['city'], $this->shipping_city, $result['period_min'], $result['period_max'], $type = 'title', $this->active, $this->statics->get('title_inputs'), $this->statics->get('point_fields'), $points, $range),
+				'description' => $this->sdek->getShippingTitle($result['tariff_code'], $this->address['city'], $this->shipping_city, $result['period_min'], $result['period_max'], $type = 'description', $this->active, $this->statics->get('title_inputs'), $this->statics->get('point_fields'), $points, $range),
 				'cost'        => $cost['cost'],
 				'sort'        => $this->config->get($this->sdek->getPrefix() . '_sort_order_' . $result['tariff_code']),
 			];
@@ -342,15 +347,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 				continue;
 			}
 
-			if ((float)$point['width'] > 0 && $point['width'] < $package['width']) {
-				continue;
-			}
-
-			if ((float)$point['height'] > 0 && $point['height'] < $package['height']) {
-				continue;
-			}
-
-			if ((float)$point['depth'] > 0 && $point['depth'] < $package['length']) {
+			if (!$this->isPackageFit($point, $package)) {
 				continue;
 			}
 
@@ -360,6 +357,20 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$this->sdek->sendLog($data ? 1 : 2, 'points', ['city_code' => $shipping_city], count($data));
 
 		return $data;
+	}
+
+	protected function isPackageFit($point, $package) {
+		$cell = [(float)$point['width'], (float)$point['height'], (float)$point['depth']];
+		$size = [(float)$package['width'], (float)$package['height'], (float)$package['length']];
+
+		if (min($cell) <= 0) {
+			return true;
+		}
+
+		sort($cell);
+		sort($size);
+
+		return $size[0] <= $cell[0] && $size[1] <= $cell[1] && $size[2] <= $cell[2];
 	}
 
 	protected function getCartPackage() {
@@ -379,7 +390,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 			'currency', 'round', 'cheep', 'daymodifier', 'add_days', 'consider', 'title', 'sort_order',
 			'weight_class_id', 'length_class_id', 'default_type', 'default_weight', 'default_length',
 			'default_width', 'default_height', 'box_weight', 'box_length', 'box_width', 'box_height',
-			'calc_type', 'tax_class_id', 'stops', 'costs', 'map_status', 'cap_status',
+			'calc_type', 'tax_class_id', 'stops', 'costs', 'cap_status', 'api_login', 'api_key',
 		];
 		$state = [$this->config->get('config_store_id')];
 
@@ -427,8 +438,24 @@ class ModelExtensionShippingSdekV2 extends Model {
 		return $this->db->query($sql)->rows;
 	}
 
-	public function findOrderByEvent($number, $cdek_number) {
-		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . $this->code . "_order` WHERE uuid IS NOT NULL AND uuid != '' AND ((cdek_number != '' AND cdek_number = '" . $this->db->escape($cdek_number) . "') OR (number = '" . $this->db->escape($number) . "' AND order_id = '" . (int)$number . "')) LIMIT 1");
+	public function findOrderByEvent($uuid, $number, $cdek_number) {
+		$conditions = [];
+
+		if ($uuid !== '') {
+			$conditions[] = "uuid = '" . $this->db->escape($uuid) . "'";
+		} elseif ($number !== '') {
+			$conditions[] = "number = '" . $this->db->escape($number) . "'";
+		}
+
+		if ($cdek_number !== '') {
+			$conditions[] = "cdek_number = '" . $this->db->escape($cdek_number) . "'";
+		}
+
+		if (!$conditions) {
+			return [];
+		}
+
+		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . $this->code . "_order` WHERE uuid IS NOT NULL AND uuid != '' AND (" . implode(" OR ", $conditions) . ") LIMIT 1");
 
 		return $query->row;
 	}
@@ -473,7 +500,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 			tariff_code = '" .  (int)$data['tariff'] . "',
 			delivery_point = '" . $this->db->escape((string)$data['pvz']) . "',
 			weight = '" .  (int)$data['weight'] . "'
-			WHERE order_id = '" . (int)$data['order_id'] . "'
+			WHERE order_id = '" . (int)$data['order_id'] . "' AND (uuid IS NULL OR uuid = '')
 		");
 	}
 }

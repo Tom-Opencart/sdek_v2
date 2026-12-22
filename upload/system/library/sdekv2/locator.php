@@ -37,7 +37,9 @@ class Locator {
 
 		$list = $this->api->getCities($params);
 
-		if ($list === false) {
+		$failed = $list === false;
+
+		if ($failed) {
 			$rows = $this->getCachedByName($city);
 		} else {
 			$rows = $this->saveCities($list);
@@ -45,6 +47,7 @@ class Locator {
 			if (empty($rows) && $iso_code_2 != '') {
 				unset($params['country_codes']);
 				$list = $this->api->getCities($params);
+				$failed = $list === false;
 
 				if ($list) {
 					$filtered = [];
@@ -61,9 +64,11 @@ class Locator {
 
 			if (!$rows && !$strict) {
 				$suggest = $this->api->suggestCities($city, $iso_code_2);
+				$failed = $failed || $suggest === false;
 
 				if ($suggest && isset($suggest[0]['code'])) {
 					$found = $this->api->getCities(['code' => (int)$suggest[0]['code']]);
+					$failed = $failed || $found === false;
 
 					if ($found) {
 						$rows = $this->saveCities($found);
@@ -72,7 +77,9 @@ class Locator {
 			}
 		}
 
-		return $this->selectCity($rows, $city, (int)$zone_id, $strict, $iso_code_2);
+		$code = $this->selectCity($rows, $city, (int)$zone_id, $strict, $iso_code_2);
+
+		return $code == 0 && $failed ? false : $code;
 	}
 
 	protected function selectCity($rows, $city, $zone_id, $strict, $country_code = '') {
@@ -327,7 +334,9 @@ class Locator {
 			}
 
 			foreach ($list as $point) {
-				$points[] = $point;
+				if (!isset($point['status']) || strtoupper((string)$point['status']) !== 'CLOSED') {
+					$points[] = $point;
+				}
 			}
 
 			$page++;
@@ -356,10 +365,36 @@ class Locator {
 		return $data;
 	}
 
+	protected function getLargestCell($data) {
+		$largest = ['width' => 0, 'height' => 0, 'depth' => 0];
+		$volume = 0;
+
+		if (empty($data['dimensions']) || !is_array($data['dimensions'])) {
+			return $largest;
+		}
+
+		foreach ($data['dimensions'] as $cell) {
+			$size = [
+				'width'  => (float)$this->val($cell, ['width'], 0),
+				'height' => (float)$this->val($cell, ['height'], 0),
+				'depth'  => (float)$this->val($cell, ['depth'], 0),
+			];
+
+			if ($size['width'] * $size['height'] * $size['depth'] > $volume) {
+				$volume = $size['width'] * $size['height'] * $size['depth'];
+				$largest = $size;
+			}
+		}
+
+		return $largest;
+	}
+
 	protected function savePoint($data) {
 		if (!isset($data['code'])) {
 			return;
 		}
+
+		$cell = $this->getLargestCell($data);
 
 		$this->db->query("REPLACE INTO " . $this->table('point') . " SET
 			region_code = '" . (int)$this->val($data, ['location', 'region_code'], 0) . "',
@@ -389,9 +424,9 @@ class Locator {
 			site = '" . $this->db->escape($this->val($data, ['site'])) . "',
 			weight_min = '" . (float)$this->val($data, ['weight_min'], 0) . "',
 			weight_max = '" . (float)$this->val($data, ['weight_max'], 0) . "',
-			width = '" . (float)$this->val($data, ['dimensions', 0, 'width'], 0) . "',
-			height = '" . (float)$this->val($data, ['dimensions', 0, 'height'], 0) . "',
-			depth = '" . (float)$this->val($data, ['dimensions', 0, 'depth'], 0) . "',
+			width = '" . (float)$cell['width'] . "',
+			height = '" . (float)$cell['height'] . "',
+			depth = '" . (float)$cell['depth'] . "',
 			fulfillment = '" . (int)$this->val($data, ['fulfillment'], 0) . "'
 		");
 	}
