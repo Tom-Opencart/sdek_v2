@@ -52,6 +52,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			}
 
 			$this->model_setting_setting->editSetting($prefix, $post);
+			$this->addMissingEvents();
 
 			$this->session->data['success'] = $this->language->get('text_success');
 
@@ -2216,6 +2217,29 @@ JS;
 		}
 	}
 
+	protected function getEvents() {
+		return [
+			'checkout_js'     => ['catalog/controller/common/header/before', 'extension/shipping/' . $this->code . '/addCheckoutJs'],
+			'validate_pickup' => ['catalog/controller/checkout/shipping_method/save/before', 'extension/shipping/' . $this->code . '/validatePickup'],
+			'confirm_title'   => ['catalog/controller/checkout/confirm/before', 'extension/shipping/' . $this->code . '/cleanConfirmTitle'],
+			'order_add'       => ['catalog/model/checkout/order/addOrder/after', 'extension/shipping/' . $this->code . '/addOrderAfter'],
+			'order_edit'      => ['catalog/model/checkout/order/editOrder/after', 'extension/shipping/' . $this->code . '/editOrderAfter'],
+			'admin_menu'      => ['admin/view/common/column_left/before', 'common/' . $this->code . '_menu/addMenu'],
+			'order_form'      => ['admin/view/sale/order_form/after', 'extension/shipping/' . $this->code . '/orderFormJs'],
+			'shipping_view'   => ['catalog/view/checkout/shipping_method/after', 'extension/shipping/' . $this->code . '/shippingMethodDescription'],
+		];
+	}
+
+	protected function addMissingEvents() {
+		$this->load->model('setting/event');
+
+		foreach ($this->getEvents() as $event => $data) {
+			if (!$this->model_setting_event->getEventByCode($this->code . '_' . $event)) {
+				$this->model_setting_event->addEvent($this->code . '_' . $event, $data[0], $data[1]);
+			}
+		}
+	}
+
 	public function install() {
 		if (!$this->user->hasPermission('modify', 'extension/extension/shipping')) {
 			return;
@@ -2229,18 +2253,11 @@ JS;
 
 		$this->load->model('setting/event');
 
-		foreach (['checkout_js', 'validate_pickup', 'confirm_title', 'order_add', 'order_edit', 'admin_menu', 'order_form', 'shipping_view'] as $event) {
+		foreach (array_keys($this->getEvents()) as $event) {
 			$this->model_setting_event->deleteEventByCode($this->code . '_' . $event);
 		}
 
-		$this->model_setting_event->addEvent($this->code . '_checkout_js', 'catalog/controller/common/header/before', 'extension/shipping/' . $this->code . '/addCheckoutJs');
-		$this->model_setting_event->addEvent($this->code . '_validate_pickup', 'catalog/controller/checkout/shipping_method/save/before', 'extension/shipping/' . $this->code . '/validatePickup');
-		$this->model_setting_event->addEvent($this->code . '_confirm_title', 'catalog/controller/checkout/confirm/before', 'extension/shipping/' . $this->code . '/cleanConfirmTitle');
-		$this->model_setting_event->addEvent($this->code . '_order_add', 'catalog/model/checkout/order/addOrder/after', 'extension/shipping/' . $this->code . '/addOrderAfter');
-		$this->model_setting_event->addEvent($this->code . '_order_edit', 'catalog/model/checkout/order/editOrder/after', 'extension/shipping/' . $this->code . '/editOrderAfter');
-		$this->model_setting_event->addEvent($this->code . '_admin_menu', 'admin/view/common/column_left/before', 'common/' . $this->code . '_menu/addMenu');
-		$this->model_setting_event->addEvent($this->code . '_order_form', 'admin/view/sale/order_form/after', 'extension/shipping/' . $this->code . '/orderFormJs');
-		$this->model_setting_event->addEvent($this->code . '_shipping_view', 'catalog/view/checkout/shipping_method/after', 'extension/shipping/' . $this->code . '/shippingMethodDescription');
+		$this->addMissingEvents();
 
 		$this->load->model($this->sdek->getRoute());
 
@@ -2254,14 +2271,9 @@ JS;
 
 		$this->load->model('setting/event');
 
-		$this->model_setting_event->deleteEventByCode($this->code . '_checkout_js');
-		$this->model_setting_event->deleteEventByCode($this->code . '_validate_pickup');
-		$this->model_setting_event->deleteEventByCode($this->code . '_confirm_title');
-		$this->model_setting_event->deleteEventByCode($this->code . '_order_add');
-		$this->model_setting_event->deleteEventByCode($this->code . '_order_edit');
-		$this->model_setting_event->deleteEventByCode($this->code . '_admin_menu');
-		$this->model_setting_event->deleteEventByCode($this->code . '_order_form');
-		$this->model_setting_event->deleteEventByCode($this->code . '_shipping_view');
+		foreach (array_keys($this->getEvents()) as $event) {
+			$this->model_setting_event->deleteEventByCode($this->code . '_' . $event);
+		}
 
 		$this->load->model($this->sdek->getRoute());
 
