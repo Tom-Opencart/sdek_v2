@@ -630,6 +630,8 @@ class Core extends \Controller {
 
 	public function getShippingQuote($results, $points, $active) {
 		$quote_data = [];
+		$no_calc = $this->isCalcDisabled();
+		$no_calc_text = $no_calc ? $this->getNoCalcText() : '';
 		$pvzs = [];
 		$postamats = [];
 		$pts = [];
@@ -683,7 +685,7 @@ class Core extends \Controller {
 				'title'        => $result['title'],
 				'cost'         => $result['cost'],
 				'tax_class_id' => $this->config->get($this->getPrefix() . '_tax_class_id'),
-				'text'         => $this->currency->format($this->tax->calculate($result['cost'], $this->config->get($this->getPrefix() . '_tax_class_id'), $this->config->get('config_tax')), $this->session->data['currency']),
+				'text'         => $no_calc ? $no_calc_text : $this->currency->format($this->tax->calculate($result['cost'], $this->config->get($this->getPrefix() . '_tax_class_id'), $this->config->get('config_tax')), $this->session->data['currency']),
 				'description'  => $result['description'],
 				'image'        => isset($result['image']) ? $result['image'] : '',
 			];
@@ -1251,7 +1253,7 @@ class Core extends \Controller {
 			$cheapest = null;
 
 			foreach ($items as $item) {
-				if ($cheapest === null || $item['cost'] <= $cheapest['cost']) {
+				if ($cheapest === null || $item['cost'] < $cheapest['cost']) {
 					$cheapest = $item;
 				}
 			}
@@ -1312,7 +1314,15 @@ class Core extends \Controller {
 			'button'       => $button,
 		];
 
-		return str_replace($title_inputs, $title_outputs, html_entity_decode($template, ENT_QUOTES, 'UTF-8'));
+		$template = html_entity_decode($template, ENT_QUOTES, 'UTF-8');
+
+		if ($min === null && $max === null) {
+			$template = preg_replace('/\s*\([^(){}]*(?:\{\{(?:days|date)\}\}[^(){}]*)+\)/u', '', $template);
+			$title_outputs['days'] = '';
+			$title_outputs['date'] = '';
+		}
+
+		return str_replace($title_inputs, $title_outputs, $template);
 	}
 
 	public function getShippingDays($variant, $min, $max, $separator = '-') {
@@ -1429,6 +1439,41 @@ class Core extends \Controller {
 		];
 
 		return html_entity_decode(str_replace($input, $output, $title));
+	}
+
+	public function isCalcDisabled() {
+		return (int)$this->config->get($this->getPrefix() . '_no_calc') == 1;
+	}
+
+	public function getNoCalcText() {
+		$texts = $this->config->get($this->getPrefix() . '_no_calc_text');
+		$language_id = (int)$this->config->get('config_language_id');
+		$text = is_array($texts) && isset($texts[$language_id]) ? trim((string)$texts[$language_id]) : '';
+
+		if ($text === '') {
+			$this->load->language($this->getRoute());
+
+			$text = $this->language->get('text_no_calc');
+		}
+
+		return $text;
+	}
+
+	public function getOrderShippingTitle($title, $shipping_code, $cost) {
+		$plain = $this->getPlainShippingTitle($title);
+		$shipping_code = (string)$shipping_code;
+
+		if (!$this->isCalcDisabled() || (float)$cost > 0 || strpos($shipping_code, $this->code . '.') !== 0 || $shipping_code === $this->code . '.' . $this->code . '_empty') {
+			return $plain;
+		}
+
+		$text = trim(str_replace(['<', '>'], ' ', html_entity_decode($this->getNoCalcText(), ENT_QUOTES, 'UTF-8')));
+
+		if ($plain === '' || $text === '' || strpos($plain, $text) !== false) {
+			return $plain;
+		}
+
+		return $plain . ' (' . $text . ')';
 	}
 
 	public function getPlainShippingTitle($title) {

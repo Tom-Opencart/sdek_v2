@@ -185,6 +185,10 @@ class ModelExtensionShippingSdekV2 extends Model {
 	}
 
 	protected function getCost() {
+		if ($this->sdek->isCalcDisabled()) {
+			return $this->getShippingVariants($this->getUncalculatedTariffs());
+		}
+
 		$data = $this->sdek->getCache('calculate' . $this->getCacheName());
 
 		if (!$data) {
@@ -198,6 +202,21 @@ class ModelExtensionShippingSdekV2 extends Model {
 		if ($data) {
 			return $this->getShippingVariants($data);
 		}
+	}
+
+	protected function getUncalculatedTariffs() {
+		$results = [];
+
+		foreach ((array)$this->statics->get('variants') as $variant) {
+			$results[] = [
+				'tariff_code'  => (int)$variant['code'],
+				'delivery_sum' => 0,
+				'period_min'   => null,
+				'period_max'   => null,
+			];
+		}
+
+		return $results;
 	}
 
 	protected function getShippingVariants($results) {
@@ -277,7 +296,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 				}
 			}
 
-			$cost = $this->sdek->getShippingCost($result['tariff_code'], $result['delivery_sum'], $this->total, $this->sub_total, $this->weight_total, $this->address);
+			$cost = $this->sdek->isCalcDisabled() ? ['cost' => 0] : $this->sdek->getShippingCost($result['tariff_code'], $result['delivery_sum'], $this->total, $this->sub_total, $this->weight_total, $this->address);
 
 			$range = isset($result['delivery_date_range']) && is_array($result['delivery_date_range']) ? $result['delivery_date_range'] : [];
 

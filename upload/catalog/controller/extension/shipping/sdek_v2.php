@@ -119,7 +119,8 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			return;
 		}
 
-		$plain = $this->sdek->getPlainShippingTitle($this->session->data['shipping_method']['title']);
+		$cost = isset($this->session->data['shipping_method']['cost']) ? $this->session->data['shipping_method']['cost'] : 0;
+		$plain = $this->sdek->getOrderShippingTitle($this->session->data['shipping_method']['title'], $this->session->data['shipping_method']['code'], $cost);
 
 		if ($plain !== '') {
 			$this->session->data['shipping_method']['title'] = $plain;
@@ -742,7 +743,17 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			return;
 		}
 
-		$plain = $this->sdek->getPlainShippingTitle($title);
+		$cost = 0;
+
+		if (!empty($data['totals']) && is_array($data['totals'])) {
+			foreach ($data['totals'] as $total) {
+				if (isset($total['code']) && $total['code'] === 'shipping' && isset($total['value'])) {
+					$cost += (float)$total['value'];
+				}
+			}
+		}
+
+		$plain = $this->sdek->getOrderShippingTitle($title, $shipping_code, $cost);
 
 		if ($plain !== '' && $plain !== $title) {
 			$this->db->query("UPDATE `" . DB_PREFIX . "order` SET shipping_method = '" . $this->db->escape($plain) . "' WHERE order_id = '" . (int)$order_id . "'");
@@ -755,7 +766,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 				}
 
 				$total_title = (string)$total['title'];
-				$total_plain = $this->sdek->getPlainShippingTitle($total_title);
+				$total_plain = $this->sdek->getOrderShippingTitle($total_title, $shipping_code, $cost);
 
 				if ($total_plain !== '' && $total_plain !== $total_title) {
 					$this->db->query("UPDATE `" . DB_PREFIX . "order_total` SET title = '" . $this->db->escape($total_plain) . "' WHERE order_id = '" . (int)$order_id . "' AND code = 'shipping'");

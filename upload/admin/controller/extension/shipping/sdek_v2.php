@@ -94,6 +94,8 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			'consider'                              => '',
 			'title'                                 => 'СДЭК',
 			'sort_order'                            => '',
+			'no_calc'                               => 0,
+			'no_calc_text'                          => [],
 			'round'                                 => '',
 			'add_days'                              => '',
 			'send_days'                             => '',

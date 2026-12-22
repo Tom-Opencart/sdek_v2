@@ -240,6 +240,26 @@
                 </div>
                 <div class="sdek-v2-section-title">{{ text_group_calc }}</div>
                 <div class="form-group">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_no_calc }}">{{ entry_no_calc }}</span></label>
+                  <div class="col-sm-9">
+                    <select name="shipping_sdek_v2_no_calc" class="form-control">
+                      <option value="0"{% if shipping_sdek_v2_no_calc != 1 %} selected="selected"{% endif %}>{{ text_calc_api }}</option>
+                      <option value="1"{% if shipping_sdek_v2_no_calc == 1 %} selected="selected"{% endif %}>{{ text_calc_none }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_no_calc_text }}">{{ entry_no_calc_text }}</span></label>
+                  <div class="col-sm-9">
+                    {% for language in languages %}
+                    <div class="input-group">
+                      <span class="input-group-addon"><img src="language/{{ language.code }}/{{ language.code }}.png" title="{{ language.name }}" /></span>
+                      <input type="text" name="shipping_sdek_v2_no_calc_text[{{ language.language_id }}]" value="{{ shipping_sdek_v2_no_calc_text[language.language_id] }}" maxlength="100" class="form-control" />
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+                <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_round }}</label>
                   <div class="col-sm-9">
                     <div class="btn-group" data-toggle="buttons">

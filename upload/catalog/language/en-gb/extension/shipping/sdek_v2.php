@@ -12,6 +12,7 @@ $_['text_card']                   = 'Card accepted';
 $_['text_card_no']                = 'Card not accepted';
 $_['text_filter_pvz']             = 'Pickup points';
 $_['text_filter_postamat']        = 'Parcel lockers';
+$_['text_no_calc']                = 'The manager will confirm the cost';
 $_['error_pickup']                = 'Select a CDEK pickup point or parcel locker on the map.';
 $_['error_order']                 = 'Order # %s: %s';
 $_['error_order_delete']          = 'Could not delete the invalid CDEK order: %s';
