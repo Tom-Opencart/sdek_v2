@@ -20,7 +20,7 @@ class Locator {
 	}
 
 	public function findCity($city, $zone_id, $iso_code_2, $strict) {
-		$city = trim((string)$city);
+		$city = trim(html_entity_decode((string)$city, ENT_QUOTES, 'UTF-8'));
 		$zone_id = (int)$zone_id;
 		$iso_code_2 = trim((string)$iso_code_2);
 		$strict = (bool)$strict;
@@ -29,7 +29,47 @@ class Locator {
 			return 0;
 		}
 
-		$params = ['city' => $city, 'size' => 100];
+		$name = $this->sdek->cleanCityName($city);
+		$rows = [];
+		$failed = false;
+
+		foreach (array_unique([$city, $name]) as $query) {
+			$list = $this->requestCities($query, $iso_code_2, $query === $name);
+
+			if ($list === false) {
+				$failed = true;
+				$rows = $this->getCachedByName($name);
+			} else {
+				$rows = $this->saveCities($list);
+			}
+
+			if ($rows || $failed) {
+				break;
+			}
+		}
+
+		if (!$rows && !$failed) {
+			$suggest = $this->api->suggestCities($name, $iso_code_2);
+			$failed = $suggest === false;
+			$code = $suggest ? $this->selectSuggest($suggest, $name, $zone_id, $iso_code_2) : 0;
+
+			if ($code > 0) {
+				$found = $this->api->getCities(['code' => $code]);
+				$failed = $found === false;
+
+				if ($found) {
+					$rows = $this->saveCities($found);
+				}
+			}
+		}
+
+		$code = $this->selectCity($rows, $name, (int)$zone_id, $strict, $iso_code_2);
+
+		return $code == 0 && $failed ? false : $code;
+	}
+
+	protected function requestCities($name, $iso_code_2, $retry = true) {
+		$params = ['city' => $name, 'size' => 100];
 
 		if ($iso_code_2 != '') {
 			$params['country_codes'] = $iso_code_2;
@@ -37,49 +77,51 @@ class Locator {
 
 		$list = $this->api->getCities($params);
 
-		$failed = $list === false;
+		if ($list !== [] || $iso_code_2 == '' || !$retry) {
+			return $list;
+		}
 
-		if ($failed) {
-			$rows = $this->getCachedByName($city);
-		} else {
-			$rows = $this->saveCities($list);
+		unset($params['country_codes']);
 
-			if (empty($rows) && $iso_code_2 != '') {
-				unset($params['country_codes']);
-				$list = $this->api->getCities($params);
-				$failed = $list === false;
+		$list = $this->api->getCities($params);
 
-				if ($list) {
-					$filtered = [];
+		if (!$list) {
+			return $list;
+		}
 
-					foreach ($list as $item) {
-						if (isset($item['country_code']) && strtoupper($item['country_code']) === strtoupper($iso_code_2)) {
-							$filtered[] = $item;
-						}
-					}
+		return array_values(array_filter($list, function ($item) use ($iso_code_2) {
+			return isset($item['country_code']) && strtoupper($item['country_code']) === strtoupper($iso_code_2);
+		}));
+	}
 
-					$rows = $this->saveCities($filtered);
-				}
+	protected function selectSuggest($suggest, $name, $zone_id, $iso_code_2) {
+		$wanted = $this->sdek->normalizeCityName($name);
+		$code = 0;
+
+		foreach ($suggest as $item) {
+			if (!isset($item['code']) || !isset($item['full_name'])) {
+				continue;
 			}
 
-			if (!$rows && !$strict) {
-				$suggest = $this->api->suggestCities($city, $iso_code_2);
-				$failed = $failed || $suggest === false;
+			$parts = array_map('trim', explode(',', (string)$item['full_name']));
+			$names = array_map([$this->sdek, 'normalizeCityName'], preg_split('/[()]/u', $parts[0], -1, PREG_SPLIT_NO_EMPTY));
 
-				if ($suggest && isset($suggest[0]['code'])) {
-					$found = $this->api->getCities(['code' => (int)$suggest[0]['code']]);
-					$failed = $failed || $found === false;
+			if (!in_array($wanted, $names, true)) {
+				continue;
+			}
 
-					if ($found) {
-						$rows = $this->saveCities($found);
-					}
-				}
+			$region = count($parts) > 1 ? $parts[count($parts) - 2] : '';
+
+			if ($zone_id > 0 && $this->getZoneId($region, $iso_code_2) == $zone_id) {
+				return (int)$item['code'];
+			}
+
+			if ($code == 0) {
+				$code = (int)$item['code'];
 			}
 		}
 
-		$code = $this->selectCity($rows, $city, (int)$zone_id, $strict, $iso_code_2);
-
-		return $code == 0 && $failed ? false : $code;
+		return $code;
 	}
 
 	protected function selectCity($rows, $city, $zone_id, $strict, $country_code = '') {
@@ -120,9 +162,10 @@ class Locator {
 		}
 
 		$exact = [];
+		$wanted = $this->sdek->normalizeCityName($city);
 
 		foreach ($candidates as $row) {
-			if (mb_strtolower($row['name']) == mb_strtolower($city)) {
+			if ($this->sdek->normalizeCityName($row['name']) === $wanted) {
 				$exact[] = $row;
 			}
 		}
@@ -366,7 +409,7 @@ class Locator {
 			$this->savePoint($point);
 		}
 
-		$this->db->query("REPLACE INTO " . $this->table('point_city') . " SET city_code = '" . $city_code . "', date_fetched = NOW(), total = '" . count($points) . "'");
+		$this->db->query("REPLACE INTO " . $this->table('point_city') . " SET city_code = '" . $city_code . "', date_fetched = '" . date('Y-m-d H:i:s') . "', total = '" . count($points) . "'");
 
 		return count($points);
 	}

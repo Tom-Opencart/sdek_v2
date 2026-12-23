@@ -11,7 +11,7 @@ class ModelExtensionPaymentSdekV2Cod extends Model {
 			$status = false;
 		} elseif ($this->config->get('payment_sdek_v2_cod_max_total') > 0 && $this->config->get('payment_sdek_v2_cod_max_total') < $total) {
 			$status = false;
-		} elseif (!$this->cart->hasShipping()) {
+		} elseif (!$this->cart->hasShipping() || !$this->isPointAllowed()) {
 			$status = false;
 		} elseif (!$this->config->get('payment_sdek_v2_cod_geo_zone_id')) {
 			$status = true;
@@ -33,5 +33,26 @@ class ModelExtensionPaymentSdekV2Cod extends Model {
 		}
 
 		return $method_data;
+	}
+
+	protected function isPointAllowed() {
+		$tariff = (string)(int)substr(strrchr($this->session->data['shipping_method']['code'], '_'), 1);
+		$statics = new \Config();
+		$statics->load('sdek_v2');
+		$type = '';
+
+		if (in_array($tariff, (array)$statics->get('variants_pvz'), true)) {
+			$type = 'pvz';
+		} elseif (in_array($tariff, (array)$statics->get('variants_postamat'), true)) {
+			$type = 'postamat';
+		}
+
+		if ($type === '' || empty($this->session->data['sdek_v2'][$type])) {
+			return true;
+		}
+
+		$query = $this->db->query("SELECT allowed_cod FROM `" . DB_PREFIX . "sdek_v2_point` WHERE code = '" . $this->db->escape((string)$this->session->data['sdek_v2'][$type]) . "'");
+
+		return !$query->num_rows || (int)$query->row['allowed_cod'] == 1;
 	}
 }

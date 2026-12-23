@@ -299,6 +299,7 @@
                       <label class="btn btn-default"><input type="radio" name="shipping_sdek_v2_daymodifier" value="1" autocomplete="off">{{ text_enabled }}</label>
                       {% endif %}
                     </div>
+                    <div class="help-block">{{ help_daymodifier }}</div>
                   </div>
                 </div>
                 <div class="sdek-v2-section-title">{{ text_group_units }}</div>
@@ -1637,6 +1638,16 @@ function logClear() {
     }
   });
 }
+
+$('#form').on('submit', function() {
+  var form = $(this);
+  var fields = $.map(form.serializeArray(), function(item) {
+    return [[item['name'], item['value']]];
+  });
+
+  form.find(':input[name]').prop('disabled', true);
+  form.append($('<input type="hidden" name="sdek_v2_form" />').val(JSON.stringify(fields)));
+});
 
 $('input.sdek_v2_pickup_city_name').on('input', function() {
   $('input.sdek_v2_pickup_city').val('');

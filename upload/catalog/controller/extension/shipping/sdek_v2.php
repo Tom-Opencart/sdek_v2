@@ -141,24 +141,80 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->resumeApiSession();
 
 		$old = isset($this->session->data[$this->code][$type]) ? (string)$this->session->data[$this->code][$type] : '';
-		$new = (string)$this->request->post['id'];
+		$new = trim((string)$this->request->post['id']);
+		$city_code = isset($this->session->data[$this->code]['to_city']) ? (int)$this->session->data[$this->code]['to_city'] : 0;
+
+		if ($new === '') {
+			$this->session->data[$this->code][$type] = false;
+
+			return;
+		}
+
+		if (!preg_match('/^[\w-]{1,40}$/u', $new)) {
+			return;
+		}
+
+		if ($city_code <= 0) {
+			$this->session->data[$this->code][$type] = $new;
+
+			return;
+		}
+
+		$this->load->model($this->sdek->getRoute());
+
+		$model = $this->{$this->sdek->getModel()};
+		$new_address = $model->getPointAddress($city_code, $new, $type);
+
+		if ($new_address === '') {
+			return;
+		}
 
 		$this->session->data[$this->code][$type] = $new;
 
-		if ($old !== '' && $old !== $new && !empty($this->session->data['shipping_method']['title']) && isset($this->session->data['shipping_method']['code']) && strpos((string)$this->session->data['shipping_method']['code'], $this->code . '.') === 0) {
-			$city_code = isset($this->session->data[$this->code]['to_city']) ? (int)$this->session->data[$this->code]['to_city'] : 0;
+		if ($old !== $new) {
+			$this->updateSessionTitles($type, $old !== '' ? $model->getPointAddress($city_code, $old) : '', $new_address);
+		}
+	}
 
-			if ($city_code > 0) {
-				$this->load->model($this->sdek->getRoute());
+	protected function updateSessionTitles($type, $old_address, $new_address) {
+		if (isset($this->session->data['shipping_method']['code'], $this->session->data['shipping_method']['title'])) {
+			$this->session->data['shipping_method']['title'] = $this->getTitleWithPoint($this->session->data['shipping_method'], $type, $old_address, $new_address);
+		}
 
-				$old_address = $this->{$this->sdek->getModel()}->getPointAddress($city_code, $old);
-				$new_address = $this->{$this->sdek->getModel()}->getPointAddress($city_code, $new);
+		if (empty($this->session->data['shipping_methods'][$this->code]['quote']) || !is_array($this->session->data['shipping_methods'][$this->code]['quote'])) {
+			return;
+		}
 
-				if ($old_address !== '' && $new_address !== '') {
-					$this->session->data['shipping_method']['title'] = str_replace($old_address, $new_address, (string)$this->session->data['shipping_method']['title']);
-				}
+		foreach ($this->session->data['shipping_methods'][$this->code]['quote'] as $key => $quote) {
+			if (isset($quote['code'], $quote['title'])) {
+				$this->session->data['shipping_methods'][$this->code]['quote'][$key]['title'] = $this->getTitleWithPoint($quote, $type, $old_address, $new_address);
 			}
 		}
+	}
+
+	protected function getTitleWithPoint($quote, $type, $old_address, $new_address) {
+		$title = (string)$quote['title'];
+		$prefix = $this->code . '.' . $this->code . '_';
+
+		if (strpos((string)$quote['code'], $prefix) !== 0) {
+			return $title;
+		}
+
+		$variant = substr((string)$quote['code'], strlen($prefix));
+
+		if (!in_array($variant, (array)$this->statics->get('variants_' . $type), true)) {
+			return $title;
+		}
+
+		if ($old_address !== '' && strpos($title, $old_address) !== false) {
+			return str_replace($old_address, $new_address, $title);
+		}
+
+		if (strpos($title, $new_address) !== false || strpos((string)$this->config->get($this->sdek->getPrefix() . '_quote_title_' . $variant), '{{address') === false) {
+			return $title;
+		}
+
+		return $title . ' ' . $new_address;
 	}
 
 	public function pickupState() {
@@ -470,7 +526,19 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			'weight'    => isset($session['weight']) ? (int)$session['weight'] : null,
 		];
 
-		if ($model->getExportOrder($order_id)) {
+		$row = $model->getExportOrder($order_id);
+
+		if ($row) {
+			foreach (['from_city' => 'from_location_code', 'to_city' => 'to_location_code', 'weight' => 'weight'] as $key => $column) {
+				if (empty($export[$key])) {
+					$export[$key] = $row[$column];
+				}
+			}
+
+			if ($point !== '' && empty($export['pvz']) && (int)$row['tariff_code'] === $tariff && (int)$row['to_location_code'] === (int)$export['to_city']) {
+				$export['pvz'] = $row['delivery_point'];
+			}
+
 			$model->updateExportOrder($export);
 		} else {
 			$model->addExportOrder($export);
@@ -480,7 +548,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 	protected function checkCronKey() {
 		$key = (string)$this->config->get($this->sdek->getPrefix() . '_cron_key');
 
-		return $key !== '' && isset($this->request->get['cron_key']) && hash_equals($key, (string)$this->request->get['cron_key']);
+		return $key !== '' && isset($this->request->get['cron_key']) && is_scalar($this->request->get['cron_key']) && hash_equals($key, (string)$this->request->get['cron_key']);
 	}
 
 	protected function deleteCdekOrder($api, $uuid) {
@@ -660,6 +728,10 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 		$event = json_decode(file_get_contents('php://input'), true);
 
+		if (is_array($event) && isset($event['attributes']) && is_array($event['attributes'])) {
+			$event['attributes'] = array_filter($event['attributes'], 'is_scalar');
+		}
+
 		if (!is_array($event) || !isset($event['type']) || $event['type'] != 'ORDER_STATUS' || empty($event['attributes']['code']) || !empty($event['attributes']['deleted'])) {
 			return;
 		}
@@ -726,13 +798,23 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$model->addOrderStatus($row['order_id'], [
 			'code'      => $code,
 			'name'      => isset($names[$code]) ? $names[$code] : '',
-			'date_time' => isset($attributes['status_date_time']) ? $attributes['status_date_time'] : (isset($event['date_time']) ? $event['date_time'] : 'now'),
+			'date_time' => $this->getEventDate($attributes, $event),
 			'city'      => isset($attributes['city_name']) ? $attributes['city_name'] : '',
 		]);
 
 		$this->applyStatuses($row['order_id']);
 
 		$this->response->setOutput('OK');
+	}
+
+	protected function getEventDate($attributes, $event) {
+		foreach ([isset($attributes['status_date_time']) ? $attributes['status_date_time'] : '', isset($event['date_time']) ? $event['date_time'] : ''] as $date) {
+			if (is_string($date) && $date !== '' && strtotime($date) !== false) {
+				return $date;
+			}
+		}
+
+		return 'now';
 	}
 
 	protected function cleanOrderShippingTitle($order_id, $data) {

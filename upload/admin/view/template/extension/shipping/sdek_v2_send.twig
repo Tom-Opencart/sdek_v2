@@ -146,9 +146,9 @@
                 <tr>
                   <td class="text-left">1</td>
                   <td><input type="text" name="order[{{ order.order_id }}][places][1][weight]" value="{{ order.weight }}" class="form-control" /></td>
-                  <td><input type="text" name="order[{{ order.order_id }}][places][1][length]" value="" class="form-control" /></td>
-                  <td><input type="text" name="order[{{ order.order_id }}][places][1][width]" value="" class="form-control" /></td>
-                  <td><input type="text" name="order[{{ order.order_id }}][places][1][height]" value="" class="form-control" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][places][1][length]" value="{{ order.length }}" class="form-control" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][places][1][width]" value="{{ order.width }}" class="form-control" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][places][1][height]" value="{{ order.height }}" class="form-control" /></td>
                 </tr>
               </tbody>
               <tfoot>

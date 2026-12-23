@@ -456,24 +456,25 @@ class ModelExtensionShippingSdekV2 extends Model {
 			}
 
 			$cod_sum = $this->getOrderCodSum($order_id, $order);
-			$order_total = (float)$order['total'];
-
-			if ($contract_currency) {
-				$order_total = $this->currency->convert($order_total, $this->config->get('config_currency'), $contract_currency);
-			}
-
-			$goods_target = max(0, $order_total - $cod_sum);
+			$goods_target = max(0, $this->getOrderTotalSum($order) - $cod_sum);
 
 			if ($goods_sum > 0 && abs($goods_sum - $goods_target) > 0.01) {
 				$ratio = $goods_target / $goods_sum;
 
 				foreach ($items as $key => $item) {
-					$items[$key]['payment'] = round($item['payment'] * $ratio, 2);
+					$items[$key]['payment'] = floor(round($item['payment'] * $ratio * 100, 4)) / 100;
 				}
 			}
 		}
 
 		return $items;
+	}
+
+	protected function getOrderTotalSum($order) {
+		$total = (float)$order['total'];
+		$contract_currency = $this->config->get($this->sdek->getPrefix() . '_currency');
+
+		return $contract_currency ? (float)$this->currency->convert($total, $this->config->get('config_currency'), $contract_currency) : $total;
 	}
 
 	protected function isCodOrder($order) {
@@ -554,11 +555,22 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$contract_currency = $this->config->get($prefix . '_currency');
 		$no_cod = !empty($overrides['no_cod']);
 		$is_cod = $no_cod ? false : $this->isCodOrder($order);
-		$cod_sum = $is_cod ? $this->getOrderCodSum($order_id, $order) : 0;
 		$base_items = $this->getOrderItems($order_id, $order);
 
 		if (!$base_items) {
 			return false;
+		}
+
+		$cod_sum = 0;
+
+		if ($is_cod) {
+			$cod_sum = $this->getOrderTotalSum($order);
+
+			foreach ($base_items as $base_item) {
+				$cod_sum -= $base_item['payment'] * $base_item['quantity'];
+			}
+
+			$cod_sum = max(0, $cod_sum);
 		}
 
 		$pack_mode = isset($overrides['pack_mode']) && $overrides['pack_mode'] === 'separate' ? 'separate' : 'single';
@@ -585,8 +597,8 @@ class ModelExtensionShippingSdekV2 extends Model {
 			$vat_sum = isset($item_overrides['vat_sum']) ? trim((string)$item_overrides['vat_sum']) : '';
 			$length = isset($item_overrides['length']) ? (float)$item_overrides['length'] : (float)$base_item['length'];
 			$width = isset($item_overrides['width']) ? (float)$item_overrides['width'] : (float)$base_item['width'];
-			$height = isset($item_overrides['height']) ? (float)$item_overrides['height'] : (float)$base_item['height'];
 			$quantity = isset($item_overrides['quantity']) ? max(1, (int)$item_overrides['quantity']) : (int)$base_item['quantity'];
+			$height = isset($item_overrides['height']) ? (float)$item_overrides['height'] : (float)$base_item['height'] * ($pack_mode === 'separate' ? $quantity : 1);
 			$ware_key = isset($item_overrides['ware_key']) && trim((string)$item_overrides['ware_key']) !== '' ? mb_substr(trim((string)$item_overrides['ware_key']), 0, 50) : $base_item['ware_key'];
 			$item_name = isset($item_overrides['comment']) && trim((string)$item_overrides['comment']) !== '' ? mb_substr(trim((string)$item_overrides['comment']), 0, 255) : $base_item['name'];
 

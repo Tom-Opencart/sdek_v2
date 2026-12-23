@@ -334,6 +334,7 @@
 
     var pickupFallbackSeq = 0;
     var pickupFallbackKey = '';
+    var mapFailed = false;
 
     function getPickupFallbackBox() {
         var box = document.getElementById('sdek_v2_pickup_box');
@@ -403,7 +404,7 @@
         var box = getPickupFallbackBox();
         var state = getPickupFallbackState();
 
-        if (!state.code || state.disabled || state.existing || state.code.indexOf('sdek_v2.') !== 0) {
+        if (!state.code || state.disabled || (state.existing && !mapFailed) || state.code.indexOf('sdek_v2.') !== 0) {
             hidePickupFallbackBox(box);
             return;
         }
@@ -534,6 +535,13 @@
 
     window.sdek_v2_show_map = function (city_code, variant, type) {
         currentVariant = variant;
+
+        if (typeof window.ymaps === 'undefined') {
+            mapFailed = true;
+            selectShippingMethod('sdek_v2.sdek_v2_' + variant);
+            syncPickupFallback(true);
+            return;
+        }
 
         var variants = getCheckedMethods();
         var method = 'sdek_v2.sdek_v2_' + variant;

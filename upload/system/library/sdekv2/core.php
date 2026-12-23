@@ -664,7 +664,7 @@ class Core extends \Controller {
 				}
 
 				if ($type !== '' && !empty($pts) && in_array((string)$result['code'], (array)$statics->get('variants_map'), true)) {
-					$result['description'] .= '<div class="input-group hidden sdek_v2" data-shipping="' . $this->code . '.' . $this->code . '_' . htmlspecialchars((string)$result['code'], ENT_QUOTES, 'UTF-8') . '"><div class="input-group-addon">Выбрать ПВЗ</div><select class="form-control" onchange="sdek_v2_set_pickup_id(this.value, \'' . $type . '\');">';
+					$result['description'] .= '<div class="input-group hidden sdek_v2" data-shipping="' . $this->code . '.' . $this->code . '_' . htmlspecialchars((string)$result['code'], ENT_QUOTES, 'UTF-8') . '"><div class="input-group-addon">Выбрать ПВЗ</div><select class="form-control" onchange="sdek_v2_set_pickup_id(this.value, \'' . $type . '\');">' . $this->getSelectPlaceholder($pts, isset($active[$type]['code']) ? $active[$type]['code'] : '');
 
 					foreach ($pts as $pt) {
 						$result['description'] .= '<option value="' . htmlspecialchars((string)$pt['code'], ENT_QUOTES, 'UTF-8') . '" ' . (isset($active[$type]['code']) && $pt['code'] == $active[$type]['code'] ? 'selected="selected"' : '') . '>' . htmlspecialchars((string)$pt['address'], ENT_QUOTES, 'UTF-8') . '</option>';
@@ -942,7 +942,7 @@ class Core extends \Controller {
 		if ($status && !empty($this->config->get($this->getPrefix() . '_stops'))) {
 			foreach ($this->config->get($this->getPrefix() . '_stops') as $stop) {
 				if (!empty($stop['variant']) && in_array($variant, (array)$stop['variant'])) {
-					$city = $this->getLowerCase(isset($address['city']) ? $address['city'] : '');
+					$city = $this->normalizeCityName(isset($address['city']) ? $address['city'] : '');
 					$stop_counter = 0;
 					$status_counter = 0;
 
@@ -1154,7 +1154,7 @@ class Core extends \Controller {
 					}
 				}
 
-				$city = $this->getLowerCase(isset($address['city']) ? $address['city'] : '');
+				$city = $this->normalizeCityName(isset($address['city']) ? $address['city'] : '');
 
 				if (!empty($cost['city_only']) && !in_array($city, $this->parseCityList($cost['city_only']))) {
 					continue;
@@ -1302,7 +1302,7 @@ class Core extends \Controller {
 		$title_outputs = [
 			'logo'         => $this->getShippingLogo(),
 			'from_city'    => $this->config->get($this->getPrefix() . '_pickup_city_name'),
-			'to_city'      => $this->getUpperFirst($city),
+			'to_city'      => htmlspecialchars($this->getUpperFirst($this->cleanCityName($city)), ENT_QUOTES, 'UTF-8'),
 			'days'         => $this->getShippingDays($variant, $min, $max),
 			'date'         => $this->getShippingDate($variant, $min, $max, $range),
 			'address'      => $hide_address ? '' : $address,
@@ -1358,7 +1358,7 @@ class Core extends \Controller {
 	}
 
 	public function getShippingDate($variant, $min, $max, $range = [], $separator = '-') {
-		$add = (int)$this->config->get($this->getPrefix() . '_add_day_' . $variant) + (int)$this->config->get($this->getPrefix() . '_add_days');
+		$add = max(0, (int)$this->config->get($this->getPrefix() . '_add_day_' . $variant) + (int)$this->config->get($this->getPrefix() . '_add_days'));
 		$timezone = (string)$this->config->get($this->getPrefix() . '_timezone');
 
 		try {
@@ -1393,11 +1393,26 @@ class Core extends \Controller {
 		return mb_strtolower(trim($str));
 	}
 
+	public function cleanCityName($name) {
+		$name = trim(html_entity_decode((string)$name, ENT_QUOTES, 'UTF-8'));
+		$types = 'город|гор|г|посёлок городского типа|поселок городского типа|пгт|рабочий посёлок|рабочий поселок|рп|посёлок|поселок|пос|п|село|с|деревня|дер|д|станица|ст-ца|хутор|х';
+		$clean = preg_replace('/^(?:' . $types . ')(?:\.\s*|\s+)(?=\p{L})/iu', '', $name);
+		$clean = trim((string)preg_replace('/(?<=\p{L})[\s,]+(?:г|пгт|рп|пос|п|с|дер|д|х|ст-ца)\.?$/iu', '', (string)$clean));
+
+		return $clean !== '' ? $clean : $name;
+	}
+
+	public function normalizeCityName($name) {
+		$name = str_replace('ё', 'е', mb_strtolower($this->cleanCityName($name), 'UTF-8'));
+
+		return trim((string)preg_replace('/[^\p{L}\d]+/u', ' ', $name));
+	}
+
 	public function parseCityList($value) {
 		$cities = [];
 
-		foreach (explode(',', $this->getLowerCase((string)$value)) as $city) {
-			$city = trim($city);
+		foreach (explode(',', html_entity_decode((string)$value, ENT_QUOTES, 'UTF-8')) as $city) {
+			$city = $this->normalizeCityName($city);
 
 			if ($city !== '') {
 				$cities[] = $city;
@@ -1408,7 +1423,7 @@ class Core extends \Controller {
 	}
 
 	public function getShippingSelect($type, $variant, $active, $points) {
-		$data = '<select class="' . htmlspecialchars((string)$this->config->get($this->getPrefix() . '_map_select'), ENT_QUOTES, 'UTF-8') . ' sdek_change_point" onchange="' . $this->code . '_set_pickup_id(this.value, \'' . $type . '\', \'' . $variant . '\');">';
+		$data = '<select class="' . htmlspecialchars((string)$this->config->get($this->getPrefix() . '_map_select'), ENT_QUOTES, 'UTF-8') . ' sdek_change_point" onchange="' . $this->code . '_set_pickup_id(this.value, \'' . $type . '\', \'' . $variant . '\');">' . $this->getSelectPlaceholder($points, $active);
 
 		foreach ($points as $point) {
 			$data .= '<option value="' . htmlspecialchars((string)$point['code'], ENT_QUOTES, 'UTF-8') . '" ' . ($point['code'] == $active ? 'selected="selected"' : '') . '>' . htmlspecialchars((string)$point['address'], ENT_QUOTES, 'UTF-8') . '</option>';
@@ -1417,6 +1432,16 @@ class Core extends \Controller {
 		$data .= '</select>';
 
 		return $data;
+	}
+
+	protected function getSelectPlaceholder($points, $active) {
+		if (in_array((string)$active, array_map('strval', array_column((array)$points, 'code')), true)) {
+			return '';
+		}
+
+		$this->load->language($this->getRoute());
+
+		return '<option value="" selected="selected">' . $this->language->get('text_select_point') . '</option>';
 	}
 
 	public function getShippingButton($city_code, $variant, $type = false) {

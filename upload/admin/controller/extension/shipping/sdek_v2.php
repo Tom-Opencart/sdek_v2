@@ -23,6 +23,8 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 		$this->document->setTitle($this->language->get('heading_title'));
 
+		$this->unpackForm();
+
 		if ($this->isPost() && $this->sdek->validate()) {
 			$this->load->model('setting/setting');
 
@@ -324,6 +326,57 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$data = array_merge($this->language->all(), $data);
 
 		$this->response->setOutput($this->load->view($this->sdek->getView(), $data));
+	}
+
+	protected function unpackForm() {
+		if (!isset($this->request->post['sdek_v2_form']) || !is_string($this->request->post['sdek_v2_form'])) {
+			return;
+		}
+
+		$fields = json_decode(html_entity_decode($this->request->post['sdek_v2_form'], ENT_QUOTES, 'UTF-8'), true);
+
+		if (!is_array($fields)) {
+			return;
+		}
+
+		$post = [];
+
+		foreach ($fields as $field) {
+			if (!is_array($field) || !isset($field[0], $field[1]) || !is_string($field[0]) || !is_scalar($field[1])) {
+				continue;
+			}
+
+			if (!preg_match('/^(\w+)((?:\[\w*\])*)$/', $field[0], $match)) {
+				continue;
+			}
+
+			preg_match_all('/\[(\w*)\]/', $match[2], $keys);
+
+			$target = &$post;
+
+			foreach (array_merge([$match[1]], $keys[1]) as $key) {
+				if (!is_array($target)) {
+					$target = [];
+				}
+
+				if ($key === '') {
+					$target[] = null;
+					$key = array_key_last($target);
+				}
+
+				if (!isset($target[$key])) {
+					$target[$key] = null;
+				}
+
+				$target = &$target[$key];
+			}
+
+			$target = htmlspecialchars((string)$field[1], ENT_COMPAT, 'UTF-8');
+
+			unset($target);
+		}
+
+		$this->request->post = $post;
 	}
 
 	public function get_cron_key() {
@@ -791,7 +844,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 					'vat_sum'          => $item['vat_sum'],
 					'length'           => max(1, (int)ceil($item['length'])),
 					'width'            => max(1, (int)ceil($item['width'])),
-					'height'           => max(1, (int)ceil($item['height'])),
+					'height'           => max(1, (int)ceil($item['height'] * $item['quantity'])),
 				];
 			}
 
@@ -830,6 +883,9 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 				'seller_address'   => '',
 				'seller_ownership' => '',
 				'weight'           => $payload ? array_sum(array_column($payload['packages'], 'weight')) : $row['weight'],
+				'length'           => $payload ? $payload['packages'][0]['length'] : '',
+				'width'            => $payload ? $payload['packages'][0]['width'] : '',
+				'height'           => $payload ? $payload['packages'][0]['height'] : '',
 				'no_cod'           => $no_cod,
 				'products'         => $products,
 				'payload'          => $payload ? json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) : '',
@@ -1295,7 +1351,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			if ($pack_mode === 'separate') {
 				$length = $this->positiveInt($this->postedText($item_fields, 'length', (string)max(1, (int)ceil($base_item['length']))));
 				$width = $this->positiveInt($this->postedText($item_fields, 'width', (string)max(1, (int)ceil($base_item['width']))));
-				$height = $this->positiveInt($this->postedText($item_fields, 'height', (string)max(1, (int)ceil($base_item['height']))));
+				$height = $this->positiveInt($this->postedText($item_fields, 'height', (string)max(1, (int)ceil($base_item['height'] * $base_item['quantity']))));
 
 				if ($length === null || $width === null || $height === null) {
 					$errors[] = sprintf($this->language->get('error_item_dimensions'), $base_item['name']);
@@ -1303,7 +1359,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 				$length = $length !== null ? $length : max(1, (int)ceil($base_item['length']));
 				$width = $width !== null ? $width : max(1, (int)ceil($base_item['width']));
-				$height = $height !== null ? $height : max(1, (int)ceil($base_item['height']));
+				$height = $height !== null ? $height : max(1, (int)ceil($base_item['height'] * $base_item['quantity']));
 			}
 
 			$item_weight = $weight !== null ? $weight : (int)$base_item['weight'];

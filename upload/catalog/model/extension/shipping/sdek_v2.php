@@ -133,14 +133,8 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$excluded = (string)$this->config->get($prefix . '_excluded_cities');
 
 		if ($excluded !== '' && isset($address['city'])) {
-			$city = mb_strtolower(trim($address['city']), 'UTF-8');
-
-			foreach (explode(',', $excluded) as $item) {
-				$item = trim($item);
-
-				if ($item !== '' && mb_strtolower($item, 'UTF-8') === $city) {
-					return false;
-				}
+			if (in_array($this->sdek->normalizeCityName($address['city']), $this->sdek->parseCityList($excluded), true)) {
+				return false;
 			}
 		}
 
@@ -225,6 +219,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$postamats = [];
 		$points = [];
 		$this->points = [];
+		$this->active = [];
 
 		foreach ($results as $result) {
 			$type = '';
@@ -279,7 +274,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 					}
 				}
 
-				if (!isset($this->active[$type]['code']) && isset($points[0])) {
+				if (!isset($this->active[$type]['code']) && count($points) == 1) {
 					$this->active[$type]['code'] = $this->session->data[$this->code][$type] = $points[0]['code'];
 					$this->active[$type]['address'] = $points[0]['address'];
 					$this->active[$type]['address_full'] = $points[0]['address_full'];
@@ -329,7 +324,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 		return $count;
 	}
 
-	public function getPointAddress($city_code, $point_code) {
+	public function getPointAddress($city_code, $point_code, $type = '') {
 		$point_code = trim((string)$point_code);
 
 		if ($point_code === '') {
@@ -340,7 +335,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$points = $this->locator->getPoints((int)$city_code, $ttl > 0 ? $ttl : 24);
 
 		foreach ($points as $point) {
-			if ((string)$point['code'] === $point_code) {
+			if ((string)$point['code'] === $point_code && ($type === '' || strtolower((string)$point['type']) === $type)) {
 				return (string)$point['address'];
 			}
 		}
