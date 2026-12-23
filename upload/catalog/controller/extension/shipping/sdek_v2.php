@@ -456,7 +456,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 				$details[] = '<i class="fa fa-map-o fa-fw" style="color: green;"></i> ' . htmlspecialchars((string)$point['address_comment'], ENT_QUOTES, 'UTF-8');
 			}
 
-			$balloonContentBody = $link . $address_line . '<br>' . implode('<br>', $details);
+			$balloon_body = $link . $address_line . '<br>' . implode('<br>', $details);
 			$selected = isset($this->session->data[$this->code][$type]) ? (string)$this->session->data[$this->code][$type] : '';
 
 			$map['data']['features'][] = [
@@ -472,7 +472,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 				'properties' => [
 					'hintContent'          => $title,
 					'balloonContentHeader' => $title,
-					'balloonContentBody'   => $balloonContentBody,
+					'balloonContentBody'   => $balloon_body,
 				],
 				'options' => [
 					'preset' => $raw_id == $selected ? 'islands#darkgreenDotIcon' : 'islands#darkgreenIcon',

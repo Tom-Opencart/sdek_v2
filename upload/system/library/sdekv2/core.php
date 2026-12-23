@@ -410,14 +410,6 @@ class Core extends \Controller {
 		return sprintf($text, ($total) ? (($page - 1) * $this->config->get('config_limit_admin')) + 1 : 0, ((($page - 1) * $this->config->get('config_limit_admin')) > ($total - $this->config->get('config_limit_admin'))) ? $total : ((($page - 1) * $this->config->get('config_limit_admin')) + $this->config->get('config_limit_admin')), $total, ceil($total / $this->config->get('config_limit_admin')));
 	}
 
-	public function getExtensionModel() {
-		if (version_compare($this->getVersion(), '30', '<')) {
-			return 'extension';
-		} else {
-			return 'setting';
-		}
-	}
-
 	public function sendCurl($method = '', $url = '', $params = [], $header = 'json', $post = false, $put = false, $timeout = 0) {
 		switch ($header) {
 			case 'json':
@@ -534,12 +526,6 @@ class Core extends \Controller {
 			} catch (\Exception $e) {
 			}
 		}
-	}
-
-	public function parseXML($xml) {
-		$json = json_encode(simplexml_load_string($xml));
-
-		return json_decode($json, true);
 	}
 
 	public function setCache($method, $postfix, $data, $ignore = false) {
@@ -1297,7 +1283,6 @@ class Core extends \Controller {
 		}
 
 		$template = (string)$this->config->get($this->getPrefix() . '_quote_' . $type . '_' . $variant);
-		$hide_address = false;
 
 		$title_outputs = [
 			'logo'         => $this->getShippingLogo(),
@@ -1305,7 +1290,7 @@ class Core extends \Controller {
 			'to_city'      => htmlspecialchars($this->getUpperFirst($this->cleanCityName($city)), ENT_QUOTES, 'UTF-8'),
 			'days'         => $this->getShippingDays($variant, $min, $max),
 			'date'         => $this->getShippingDate($variant, $min, $max, $range),
-			'address'      => $hide_address ? '' : $address,
+			'address'      => $address,
 			'address_full' => $address_full,
 			'phone'        => $phone,
 			'shedule'      => $shedule,
@@ -1353,8 +1338,14 @@ class Core extends \Controller {
 		return $days . $this->getNumericCases($last);
 	}
 
-	public function getNumericCases($num, $word = [' раб. день', ' раб. дня', ' раб. дней']) {
-		return $word[ ($num%100>4 && $num%100<20)? 2: [2, 0, 1, 1, 1, 2][min($num%10, 5)] ];
+	public function getNumericCases($num) {
+		$this->load->language($this->getRoute());
+
+		$keys = ['text_day_one', 'text_day_few', 'text_day_many'];
+
+		$index = ($num % 100 > 4 && $num % 100 < 20) ? 2 : [2, 0, 1, 1, 1, 2][min($num % 10, 5)];
+
+		return ' ' . $this->language->get($keys[$index]);
 	}
 
 	public function getShippingDate($variant, $min, $max, $range = [], $separator = '-') {
@@ -1377,20 +1368,16 @@ class Core extends \Controller {
 			$max_date = (clone $now)->modify('+' . ((int)$max + $add) . ' days');
 		}
 
-		$months = [1 => 'янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+		$this->load->language($this->getRoute());
 
-		$min = $min_date->format('d') . ' ' . $months[(int)$min_date->format('n')];
-		$max = $max_date->format('d') . ' ' . $months[(int)$max_date->format('n')];
+		$min = $min_date->format('d') . ' ' . $this->language->get('text_month_' . (int)$min_date->format('n'));
+		$max = $max_date->format('d') . ' ' . $this->language->get('text_month_' . (int)$max_date->format('n'));
 
 		return $min == $max ? $min : $min . $separator . $max;
 	}
 
 	public function getUpperFirst($str) {
 		return mb_strtoupper(mb_substr($str, 0, 1)) . mb_substr($str, 1, mb_strlen($str));
-	}
-
-	public function getLowerCase($str) {
-		return mb_strtolower(trim($str));
 	}
 
 	public function cleanCityName($name) {
@@ -1447,7 +1434,13 @@ class Core extends \Controller {
 	public function getShippingButton($city_code, $variant, $type = false) {
 		$buttons = $this->config->get($this->getPrefix() . '_map_button');
 		$language_id = $this->config->get('config_language_id');
-		$label = is_array($buttons) && isset($buttons[$language_id]) ? $buttons[$language_id] : '';
+		$label = is_array($buttons) && isset($buttons[$language_id]) ? trim((string)$buttons[$language_id]) : '';
+
+		if ($label === '') {
+			$this->load->language($this->getRoute());
+
+			$label = $this->language->get('text_select_map');
+		}
 
 		return '<a class="' . $this->config->get($this->getPrefix() . '_map_class') . ' sdek_open_map"' . ($this->config->get($this->getPrefix() . '_map_style') ? ' style="' . $this->config->get($this->getPrefix() . '_map_style') . '"' : '') . ' onclick="' . $this->code . '_show_map(\'' . $city_code . '\', \'' . $variant . '\', \'' . $type . '\'); return false;">' . html_entity_decode($label) . '</a>';
 	}

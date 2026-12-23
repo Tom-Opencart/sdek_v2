@@ -16,7 +16,7 @@
   </div>
   <div class="container-fluid">
     <div class="panel panel-default">
-      <div class="panel-heading"><h3 class="panel-title">{{ column_order_id }} {{ order_id }}{% if cdek_number %} &mdash; {{ cdek_number }}{% endif %}</h3></div>
+      <div class="panel-heading"><h3 class="panel-title">{{ column_order_id }} {{ order_id }}{% if cdek_number %} &mdash; {{ cdek_number|e }}{% endif %}</h3></div>
       <div class="panel-body">
         <form action="{{ action }}" method="post" id="form-courier" class="form-horizontal">
           <input type="hidden" name="order_id" value="{{ order_id }}" />

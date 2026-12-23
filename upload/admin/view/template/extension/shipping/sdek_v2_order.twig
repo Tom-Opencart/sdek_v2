@@ -1,10 +1,5 @@
 {{ header }}{{ column_left }}
 <div id="content" class="sdek-v2-order">
-<style>
-.sdek-v2-order .panel-heading { overflow: hidden; }
-.sdek-v2-order .form-inline .form-control,
-.sdek-v2-order .form-inline .btn { margin-bottom: 5px; }
-</style>
   <div class="page-header">
     <div class="container-fluid">
       <div class="pull-right">
@@ -30,7 +25,7 @@
     </div>
     {% endif %}
     <div class="panel panel-default">
-      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-filter"></i> {{ button_filter }}</h3></div>
+      <div class="panel-heading clearfix"><h3 class="panel-title"><i class="fa fa-filter"></i> {{ button_filter }}</h3></div>
       <div class="panel-body">
         <form method="get" action="{{ filter_action }}" class="form-inline">
           <input type="hidden" name="route" value="{{ route }}" />
@@ -47,7 +42,7 @@
             <option value="">{{ column_cdek_status }}</option>
             <option value="NEW"{% if filter.filter_cdek_status == 'NEW' %} selected{% endif %}>{{ text_not_exported }}</option>
             {% for cdek_status in cdek_statuses %}
-            <option value="{{ cdek_status.status }}"{% if filter.filter_cdek_status == cdek_status.status %} selected{% endif %}>{{ cdek_status.name ? cdek_status.name : cdek_status.status }}</option>
+            <option value="{{ cdek_status.status|e }}"{% if filter.filter_cdek_status == cdek_status.status %} selected{% endif %}>{{ (cdek_status.name ? cdek_status.name : cdek_status.status)|e }}</option>
             {% endfor %}
           </select>
           <input type="text" name="filter_dispatch" value="{{ filter.filter_dispatch }}" placeholder="{{ column_cdek }}" class="form-control" />
@@ -58,7 +53,7 @@
     </div>
     <form method="post" action="{{ send }}" id="form-orders">
       <div class="panel panel-default">
-        <div class="panel-heading">
+        <div class="panel-heading clearfix">
           <div class="pull-right">
             <button type="submit" form="form-orders" formaction="{{ send }}" class="btn btn-primary"><i class="fa fa-send"></i> {{ button_send }}</button>
             <button type="submit" form="form-orders" formaction="{{ update }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-default"><i class="fa fa-refresh"></i> {{ button_update_status }}</button>
@@ -67,7 +62,7 @@
           </div>
           <h3 class="panel-title"><i class="fa fa-truck"></i> {{ heading_title_order }}</h3>
         </div>
-        <div class="table-responsive" style="width: 100%;">
+        <div class="table-responsive">
           <table class="table table-bordered table-hover">
             <thead>
               <tr>
@@ -94,10 +89,10 @@
                 <td class="text-right">{{ order.total }}</td>
                 <td class="text-left">{{ order.date_added }}</td>
                 <td class="text-left">{{ order.tariff_code }}</td>
-                <td class="text-left">{{ order.point }}</td>
-                <td class="text-left">{{ order.cdek_number ? order.cdek_number : order.uuid }}</td>
-                <td class="text-left">{% if order.uuid %}{{ order.status_name ? order.status_name : order.status }}{% else %}{{ text_not_exported }}{% endif %}</td>
-                <td class="text-right" style="white-space: nowrap;">
+                <td class="text-left">{{ order.point|e }}</td>
+                <td class="text-left">{{ (order.cdek_number ? order.cdek_number : order.uuid)|e }}</td>
+                <td class="text-left">{% if order.uuid %}{{ (order.status_name ? order.status_name : order.status)|e }}{% else %}{{ text_not_exported }}{% endif %}</td>
+                <td class="text-right text-nowrap">
                   <a href="{{ order.edit }}" class="btn btn-sm btn-default" title="{{ button_edit }}"><i class="fa fa-pencil"></i></a>
                   {% if order.uuid %}
                   <button type="submit" form="form-orders" formaction="{{ order.update }}" formmethod="post" name="order_id" value="{{ order.order_id }}" onclick="return confirm('{{ text_confirm }}');" class="btn btn-sm btn-default" title="{{ button_update_status }}"><i class="fa fa-refresh"></i></button>

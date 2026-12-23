@@ -32,7 +32,7 @@ class ModelExtensionShippingSdekV2 extends Model {
 		$this->locator = new SdekV2\Locator($this->sdek, $this->api);
 	}
 
-	function getQuote($address) {
+	public function getQuote($address) {
 		$method_data = [];
 		$this->total = $this->cart->getTotal();
 		$this->sub_total = $this->cart->getSubTotal();

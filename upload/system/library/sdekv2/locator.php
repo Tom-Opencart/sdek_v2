@@ -264,7 +264,7 @@ class Locator {
 			return '';
 		}
 
-		$query = $this->db->query("SELECT name FROM " . $this->table('city') . " WHERE code = '" . $code . "'");
+		$query = $this->db->query("SELECT name FROM " . $this->table('city') . " WHERE code = '" . (int)$code . "'");
 
 		if ($query->num_rows) {
 			return $query->row['name'];
@@ -344,7 +344,7 @@ class Locator {
 		$city_code = (int)$city_code;
 		$ttl_hours = (int)$ttl_hours;
 
-		$query = $this->db->query("SELECT date_fetched FROM " . $this->table('point_city') . " WHERE city_code = '" . $city_code . "'");
+		$query = $this->db->query("SELECT date_fetched FROM " . $this->table('point_city') . " WHERE city_code = '" . (int)$city_code . "'");
 
 		$fresh = $query->num_rows && strtotime($query->row['date_fetched']) > time() - (int)$ttl_hours * 3600;
 
@@ -387,9 +387,9 @@ class Locator {
 
 			if ($list === false) {
 				$retry = time() - (int)$ttl_hours * 3600 + 300;
-				$known = $this->db->query("SELECT total FROM " . $this->table('point_city') . " WHERE city_code = '" . $city_code . "'");
+				$known = $this->db->query("SELECT total FROM " . $this->table('point_city') . " WHERE city_code = '" . (int)$city_code . "'");
 
-				$this->db->query("REPLACE INTO " . $this->table('point_city') . " SET city_code = '" . $city_code . "', date_fetched = '" . date('Y-m-d H:i:s', $retry) . "', total = '" . (int)($known->num_rows ? $known->row['total'] : 0) . "'");
+				$this->db->query("REPLACE INTO " . $this->table('point_city') . " SET city_code = '" . (int)$city_code . "', date_fetched = '" . date('Y-m-d H:i:s', $retry) . "', total = '" . (int)($known->num_rows ? $known->row['total'] : 0) . "'");
 
 				return false;
 			}
@@ -403,13 +403,13 @@ class Locator {
 			$page++;
 		} while (count($list) >= $size && $page < 20);
 
-		$this->db->query("DELETE FROM " . $this->table('point') . " WHERE city_code = '" . $city_code . "'");
+		$this->db->query("DELETE FROM " . $this->table('point') . " WHERE city_code = '" . (int)$city_code . "'");
 
 		foreach ($points as $point) {
 			$this->savePoint($point);
 		}
 
-		$this->db->query("REPLACE INTO " . $this->table('point_city') . " SET city_code = '" . $city_code . "', date_fetched = '" . date('Y-m-d H:i:s') . "', total = '" . count($points) . "'");
+		$this->db->query("REPLACE INTO " . $this->table('point_city') . " SET city_code = '" . (int)$city_code . "', date_fetched = '" . date('Y-m-d H:i:s') . "', total = '" . count($points) . "'");
 
 		return count($points);
 	}

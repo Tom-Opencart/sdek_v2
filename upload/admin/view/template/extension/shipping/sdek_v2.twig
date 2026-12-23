@@ -1,44 +1,10 @@
 {{ header }}
 {{ column_left }}
 <div id="content">
-<style>
-.sdek-v2 .btn-group[data-toggle="buttons"] > label.btn.active { background-color: #286090; border-color: #204d74; color: #fff; box-shadow: inset 0 3px 5px rgba(0, 0, 0, .125); }
-.sdek-v2 .btn-group[data-toggle="buttons"] > label.btn:focus-within { outline: 2px solid #286090; outline-offset: 2px; }
-.sdek-v2 .sdek-v2-section-title { margin: 24px 0 10px; padding: 8px 12px; font-size: 14px; font-weight: 700; color: #2c3e50; background: #eef3f8; border-radius: 2px; }
-.sdek-v2 .sdek-v2-section-title:first-child { margin-top: 0; }
-.sdek-v2 .sdek-v2-signature { margin: 20px 0 0; padding-top: 12px; border-top: 1px solid #e5e9ef; font-size: 12px; color: #8a97a6; }
-.sdek-v2 .sdek-v2-merged-section { margin-bottom: 20px; }
-.sdek-v2 .panel-body > form > .tab-content { padding-top: 15px; }
-.sdek-v2 .form-horizontal .form-group .btn-group + .row,
-.sdek-v2 .form-horizontal .form-group .row + .row,
-.sdek-v2 .form-horizontal .form-group .col-sm-12 + .col-sm-12 { margin-top: 10px; }
-.sdek-v2 #stops > li > button, .sdek-v2 #costs > li > button { height: 39px; padding: 0 15px; font-size: 13px; line-height: 37px; border-radius: 4px; }
-.sdek-v2 .sdek-v2-check-stand { max-width: 320px; }
-.sdek-v2 .sdek-v2-check-dims { margin-top: 8px; }
-.sdek-v2 #tab-check .btn-check { min-width: 130px; }
-.sdek-v2 .sdek-v2-map-labels .input-group { width: 100%; }
-.sdek-v2 .sdek-v2-map-labels .input-group + .input-group { margin-top: 8px; }
-.sdek-v2 .sdek-v2-check-result-head { margin-bottom: 12px; }
-.sdek-v2 .sdek-v2-check-result-head .label { margin-left: 6px; }
-.sdek-v2 #check-request, .sdek-v2 #check-response { max-height: 280px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
-.sdek-v2 .sdek-v2-empty-state { display: flex; align-items: flex-start; margin: 0 0 15px; padding: 12px 15px; font-size: 13px; color: #4a5568; background: #f7fafc; border: 1px dashed #b8c4d4; border-radius: 3px; }
-.sdek-v2 .sdek-v2-empty-state > i { margin: 2px 8px 0 0; color: #286090; }
-.sdek-v2 #tab-delivery > .row { margin-left: 0; margin-right: 0; }
-.sdek-v2 .sdek-v2-delivery-side .form-group { margin: 0 0 8px; }
-.sdek-v2 .sdek-v2-delivery-side ul.nav { max-height: 58vh; margin: 0; padding-right: 4px; overflow-y: auto; }
-.sdek-v2 .sdek-v2-delivery-side ul.nav > li > a { padding: 7px 10px; margin: 0 0 2px; font-size: 13px; line-height: 1.4; white-space: normal; border-radius: 3px; }
-.sdek-v2 .sdek-v2-delivery-side ul.nav > li > a .fa-circle { margin-right: 3px; font-size: 9px; }
-.sdek-v2 .sdek-v2-delivery-side input::placeholder { font-size: 12px; }
-.sdek-v2 .sdek-v2-delivery-main .form-control { max-width: 100%; }
-@media (min-width: 768px) {
-.sdek-v2 .form-horizontal .form-group > label.col-sm-3 { float: left; width: 25%; padding-top: 8px; text-align: right; }
-.sdek-v2 .form-horizontal .form-group > label.col-sm-3 + [class*="col-sm-"] { float: left; }
-}
-</style>
   <div class="page-header">
     <div class="container-fluid">
       <div class="pull-right">
-        <button type="button" onclick="$('#form').attr('action', '{{ action }}'); $('#form').submit()" class="btn btn-success" id="button_save"><i class="fa fa-save"></i> {{ button_save }}</button>
+        <button type="button" onclick="$('#form').attr('action', '{{ action }}'); $('#form').submit()" class="btn btn-success" id="button-save"><i class="fa fa-save"></i> {{ button_save }}</button>
         <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default"><i class="fa fa-reply"></i></a>
       </div>
       <h1>{{ heading_title }}</h1>
@@ -72,7 +38,7 @@
           </ul>
           <div class="tab-content">
               <div class="tab-pane active" id="tab-api">
-                <div class="sdek-v2-section-title">{{ text_group_module }}</div>
+                <h4>{{ text_group_module }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_title }}</label>
                   <div class="col-sm-9">
@@ -99,7 +65,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ text_group_store }}</div>
+                <h4>{{ text_group_store }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_stores }}">{{ entry_stores }}</span></label>
                   <div class="col-sm-9">
@@ -112,7 +78,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ tab_api }}</div>
+                <h4>{{ tab_api }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_api_login }}</label>
                   <div class="col-sm-9">
@@ -182,7 +148,7 @@
                 </div>
               </div>
               <div class="tab-pane" id="tab-map">
-                <div class="sdek-v2-section-title">{{ tab_map }}</div>
+                <h4>{{ tab_map }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_map_key }}</label>
                   <div class="col-sm-9">
@@ -192,7 +158,7 @@
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_map_button }}</label>
                   <div class="col-sm-9">
-                    <div class="sdek-v2-map-labels">
+                    <div>
                       {% for language in languages %}
                         <div class="input-group">
                           <span class="input-group-addon">
@@ -225,7 +191,7 @@
                 <div class="alert alert-info">{{ text_map_howto }}</div>
               </div>
               <div class="tab-pane" id="tab-general">
-                <div class="sdek-v2-section-title">{{ text_group_terms }}</div>
+                <h4>{{ text_group_terms }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_add_days }}">{{ entry_add_days }}</span></label>
                   <div class="col-sm-9">
@@ -238,7 +204,7 @@
                     <input type="text" name="shipping_sdek_v2_send_days" value="{{ shipping_sdek_v2_send_days|e }}" class="form-control" />
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ text_group_calc }}</div>
+                <h4>{{ text_group_calc }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_no_calc }}">{{ entry_no_calc }}</span></label>
                   <div class="col-sm-9">
@@ -302,7 +268,7 @@
                     <div class="help-block">{{ help_daymodifier }}</div>
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ text_group_units }}</div>
+                <h4>{{ text_group_units }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_weight_class }}</label>
                   <div class="col-sm-9">
@@ -323,7 +289,7 @@
                     </select>
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ text_group_dimensions }}</div>
+                <h4>{{ text_group_dimensions }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_default_type }}</label>
                   <div class="col-sm-9">
@@ -403,7 +369,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ text_group_box }}</div>
+                <h4>{{ text_group_box }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_box_weight }}</label>
                   <div class="col-sm-9">
@@ -462,7 +428,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ text_group_tax }}</div>
+                <h4>{{ text_group_tax }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_calc_type }}</label>
                   <div class="col-sm-9">
@@ -487,10 +453,10 @@
                 </div>
               </div>
               <div class="tab-pane" id="tab-delivery">
-                <div class="sdek-v2-section-title">{{ tab_delivery }}</div>
+                <h4>{{ tab_delivery }}</h4>
                 <div class="row">
-                  <div class="col-md-4 sdek-v2-delivery-side">
-                    <div class="form-group">
+                  <div class="col-md-4">
+                    <div class="well well-sm">
                       <select id="delivery-filter" class="form-control">
                         <option value="all" selected="selected">{{ text_filter_all }}</option>
                         <option value="enabled">{{ text_filter_enabled }}</option>
@@ -501,18 +467,18 @@
                         <option value="from-door">{{ text_filter_door }}</option>
                       </select>
                     </div>
-                    <div class="form-group">
+                    <div class="well well-sm">
                       <input type="text" id="delivery-search" class="form-control" placeholder="{{ text_filter_search }}" />
                     </div>
                     <p class="text-muted small">{{ text_filter_shown }} <span id="delivery-count">0</span></p>
                     <p class="text-muted small hidden" id="delivery-empty">{{ text_filter_empty }}</p>
-                    <ul class="nav nav-pills nav-stacked" id="delivery">
+                    <ul class="nav nav-pills nav-stacked pre-scrollable" id="delivery">
                       {% for variant in variants %}
                       <li class="hidden" data-code="{{ variant.code }}" data-to="{{ variant.to }}" data-from="{{ variant.from }}" data-name="{{ variant.name|lower|e }}" data-listed="{% if variant.code in shipping_sdek_v2_admin_status %}1{% else %}0{% endif %}"><a href="#tab-delivery-{{ variant.code }}" data-toggle="tab"><i class="fa fa-circle sdek-dot {% if attribute(_context, 'shipping_sdek_v2_status_' ~ variant.code) %}text-success{% else %}text-muted{% endif %}"></i> {{ variant.name }}</a></li>
                       {% endfor %}
                     </ul>
                   </div>
-                  <div class="col-md-8 sdek-v2-delivery-main">
+                  <div class="col-md-8">
                     <div class="tab-content">
                       {% for variant in variants %}
                       <div class="tab-pane{% if loop.first %} active{% endif %}" id="tab-delivery-{{ variant.code }}">
@@ -573,7 +539,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ tab_price }}</div>
+                <h4>{{ tab_price }}</h4>
                 <div class="form-group">
                   <div class="col-sm-12">
                     <div class="alert alert-info">{{ text_price_help }}</div>
@@ -603,7 +569,7 @@
                     <input type="text" name="shipping_sdek_v2_free_courier" value="{{ shipping_sdek_v2_free_courier|e }}" class="form-control" />
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ tab_cap }}</div>
+                <h4>{{ tab_cap }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_cap_code }}</label>
                   <div class="col-sm-9">
@@ -660,7 +626,7 @@
                 </div>
               </div>
               <div class="tab-pane" id="tab-rules">
-                <div class="sdek-v2-section-title">{{ text_group_limits }}</div>
+                <h4>{{ text_group_limits }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_min_weight }}</label>
                   <div class="col-sm-9">
@@ -691,11 +657,11 @@
                     <input type="text" name="shipping_sdek_v2_excluded_cities" value="{{ shipping_sdek_v2_excluded_cities|e }}" class="form-control" />
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ tab_stop }}</div>
-                <div id="tab-stop" class="sdek-v2-merged-section">
+                <h4>{{ tab_stop }}</h4>
+                <div id="tab-stop">
                 <div class="alert alert-info">{{ text_stop_help }}</div>
                 {% if not shipping_sdek_v2_stops %}
-                <div class="sdek-v2-empty-state"><i class="fa fa-info-circle" aria-hidden="true"></i><span>{{ text_empty_stops }}</span></div>
+                <div class="alert alert-info"><i class="fa fa-info-circle" aria-hidden="true"></i><span>{{ text_empty_stops }}</span></div>
                 {% endif %}
                 <ul class="nav nav-pills" id="stops">
                   {% set stop_row = 0 %}
@@ -842,8 +808,8 @@
                   {% endfor %}
                 </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ tab_cost }}</div>
-                <div id="tab-cost" class="sdek-v2-merged-section">
+                <h4>{{ tab_cost }}</h4>
+                <div id="tab-cost">
                 {% if not shipping_sdek_v2_costs %}
                 <div class="alert alert-info">{{ text_costs_help }}</div>
                 {% endif %}
@@ -1012,12 +978,12 @@
                 </div>
               </div>
               <div class="tab-pane" id="tab-preset">
-                <div class="sdek-v2-section-title">{{ tab_preset }}</div>
+                <h4>{{ tab_preset }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_pickup_city }}</label>
                   <div class="col-sm-9">
-                    <input type="text" name="shipping_sdek_v2_pickup_city_name" value="{{ shipping_sdek_v2_pickup_city_name }}" class="form-control sdek_v2_pickup_city_name" />
-                    <input type="hidden" name="shipping_sdek_v2_pickup_city" value="{{ shipping_sdek_v2_pickup_city }}" class="sdek_v2_pickup_city" />
+                    <input type="text" name="shipping_sdek_v2_pickup_city_name" value="{{ shipping_sdek_v2_pickup_city_name }}" class="form-control sdek-v2-pickup-city-name" />
+                    <input type="hidden" name="shipping_sdek_v2_pickup_city" value="{{ shipping_sdek_v2_pickup_city }}" class="sdek-v2-pickup-city" />
                   </div>
                 </div>
                 <div class="form-group">
@@ -1050,8 +1016,8 @@
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_shipment_point }}</label>
                   <div class="col-sm-9">
-                    <input type="text" value="{{ shipment_point_label|e }}" placeholder="{{ text_shipment_point_search }}" class="form-control sdek_v2_shipment_point_name" />
-                    <input type="hidden" name="shipping_sdek_v2_shipment_point" value="{{ shipping_sdek_v2_shipment_point }}" class="sdek_v2_shipment_point" />
+                    <input type="text" value="{{ shipment_point_label|e }}" placeholder="{{ text_shipment_point_search }}" class="form-control sdek-v2-shipment-point-name" />
+                    <input type="hidden" name="shipping_sdek_v2_shipment_point" value="{{ shipping_sdek_v2_shipment_point }}" class="sdek-v2-shipment-point" />
                     <div class="help-block">{{ help_shipment_point }}</div>
                   </div>
                 </div>
@@ -1095,7 +1061,7 @@
                 </div>
               </div>
               <div class="tab-pane" id="tab-tracking">
-                <div class="sdek-v2-section-title">{{ tab_tracking }}</div>
+                <h4>{{ tab_tracking }}</h4>
                 <div class="alert alert-info">{{ help_tracking }}</div>
                 <div class="table-responsive">
                   <table id="trackings" class="table table-bordered table-hover">
@@ -1138,8 +1104,8 @@
                     </tfoot>
                   </table>
                 </div>
-                <div class="sdek-v2-section-title">{{ tab_cron }}</div>
-                <div id="tab-cron" class="sdek-v2-merged-section">
+                <h4>{{ tab_cron }}</h4>
+                <div id="tab-cron">
                 <div class="alert alert-info">{{ help_cron }}</div>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_update_statuses }}</label>
@@ -1184,7 +1150,7 @@
                 </div>
               </div>
               <div class="tab-pane" id="tab-admin">
-                <div class="sdek-v2-section-title">{{ tab_admin }}</div>
+                <h4>{{ tab_admin }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_admin_menu }}</label>
                   <div class="col-sm-9">
@@ -1251,7 +1217,7 @@
                 </div>
               </div>
               <div class="tab-pane" id="tab-support">
-                <div class="sdek-v2-section-title">{{ tab_support }}</div>
+                <h4>{{ tab_support }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ text_delivery }}</label>
                   <div class="col-sm-9"><a href="{{ api_service }}" target="_blank" class="btn">{{ api_service }}</a></div>
@@ -1264,7 +1230,7 @@
                   <label class="col-sm-3 control-label">{{ text_module_docs }}</label>
                   <div class="col-sm-9"><a href="{{ module_docs }}" target="_blank" rel="noopener" class="btn">{{ module_docs }}</a></div>
                 </div>
-                <div class="sdek-v2-section-title">{{ tab_data }}</div>
+                <h4>{{ tab_data }}</h4>
                 <div class="form-group">
                   <div class="col-sm-12">
                     <div class="alert alert-info">{{ text_cache_help }}</div>
@@ -1286,11 +1252,11 @@
                       <li class="list-group-item">{{ text_cache_oldest }} <span class="label label-default">{{ cache_stats.oldest }}</span></li>
                       {% endif %}
                     </ul>
-                    <button type="button" onclick="refreshCache();" class="btn btn-primary btn-sm" id="sdek_refresh_cache"><i class="fa fa-refresh"></i> {{ button_refresh_cache }}</button>
-                    <button type="button" onclick="clearCache();" class="btn btn-danger btn-sm" id="sdek_clear_cache"><i class="fa fa-trash"></i> {{ button_clear_cache }}</button>
+                    <button type="button" onclick="refreshCache();" class="btn btn-primary btn-sm" id="sdek-refresh-cache"><i class="fa fa-refresh"></i> {{ button_refresh_cache }}</button>
+                    <button type="button" onclick="clearCache();" class="btn btn-danger btn-sm" id="sdek-clear-cache"><i class="fa fa-trash"></i> {{ button_clear_cache }}</button>
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ text_group_alert }}</div>
+                <h4>{{ text_group_alert }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_alert_status }}</label>
                   <div class="col-sm-9">
@@ -1311,7 +1277,7 @@
                     <input type="text" name="shipping_sdek_v2_alert_email" value="{{ shipping_sdek_v2_alert_email|e }}" class="form-control" />
                   </div>
                 </div>
-                <div class="sdek-v2-section-title">{{ tab_log }}</div>
+                <h4>{{ tab_log }}</h4>
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_logging }}</label>
                   <div class="col-sm-9">
@@ -1354,12 +1320,12 @@
                 </div>
               </div>
               <div class="tab-pane" id="tab-check">
-                <div class="sdek-v2-section-title">{{ tab_check }}</div>
+                <h4>{{ tab_check }}</h4>
                 <div class="alert alert-info">{{ text_check_help }}</div>
                 <div class="form-group">
                   <label class="col-sm-3 control-label" for="check-stand">{{ entry_check_stand }}</label>
                   <div class="col-sm-9">
-                    <select id="check-stand" class="form-control sdek-v2-check-stand">
+                    <select id="check-stand" class="form-control">
                       <option value="test"{% if check_default_stand == 'test' %} selected="selected"{% endif %}>{{ text_check_stand_test }}</option>
                       <option value="prod"{% if check_default_stand == 'prod' %} selected="selected"{% endif %}>{{ text_check_stand_prod }}</option>
                     </select>
@@ -1400,10 +1366,11 @@
                       <div class="col-sm-3"><input type="text" id="check-weight" class="form-control" placeholder="{{ entry_check_weight }}" autocomplete="off" /></div>
                       <div class="col-sm-3"><button type="button" class="btn btn-primary btn-check" onclick="runCheck('calculator', this);"><i class="fa fa-calculator"></i> {{ button_check_run }}</button></div>
                     </div>
-                    <div class="row sdek-v2-check-dims">
-                      <div class="col-sm-3"><input type="text" id="check-length" class="form-control" placeholder="{{ entry_check_dimensions }}" autocomplete="off" /></div>
-                      <div class="col-sm-3"><input type="text" id="check-width" class="form-control" placeholder="Ш" autocomplete="off" /></div>
-                      <div class="col-sm-3"><input type="text" id="check-height" class="form-control" placeholder="В" autocomplete="off" /></div>
+                    <br />
+                    <div class="row">
+                      <div class="col-sm-3"><input type="text" id="check-length" class="form-control" placeholder="{{ entry_length }}" autocomplete="off" /></div>
+                      <div class="col-sm-3"><input type="text" id="check-width" class="form-control" placeholder="{{ entry_width }}" autocomplete="off" /></div>
+                      <div class="col-sm-3"><input type="text" id="check-height" class="form-control" placeholder="{{ entry_height }}" autocomplete="off" /></div>
                     </div>
                   </div>
                 </div>
@@ -1420,16 +1387,16 @@
                   <div class="col-sm-12">
                     <div class="alert alert-danger hidden" id="check-error"></div>
                     <div class="hidden" id="check-result">
-                      <div class="sdek-v2-check-result-head">
+                      <div>
                         <strong id="check-result-title"></strong>
                         <span id="check-result-http" class="label label-default"></span>
                         <span id="check-result-time" class="label label-default"></span>
                         <span id="check-result-stand" class="label label-info"></span>
                       </div>
-                      <div class="sdek-v2-section-title">{{ text_check_request }}</div>
-                      <pre id="check-request"></pre>
-                      <div class="sdek-v2-section-title">{{ text_check_json }}</div>
-                      <pre id="check-response"></pre>
+                      <h4>{{ text_check_request }}</h4>
+                      <pre id="check-request" class="pre-scrollable"></pre>
+                      <h4>{{ text_check_json }}</h4>
+                      <pre id="check-response" class="pre-scrollable"></pre>
                     </div>
                     <div class="text-muted" id="check-empty">{{ text_check_empty }}</div>
                   </div>
@@ -1453,7 +1420,7 @@
             </select>
           </div>
         </form>
-        <p class="text-center text-muted small sdek-v2-signature">СДЭК: доставка и заказы · версия {{ version }}</p>
+        <p class="text-center text-muted small">{{ heading_title }} &middot; {{ text_version }} {{ version }}</p>
       </div>
     </div>
   </div>
@@ -1649,12 +1616,12 @@ $('#form').on('submit', function() {
   form.append($('<input type="hidden" name="sdek_v2_form" />').val(JSON.stringify(fields)));
 });
 
-$('input.sdek_v2_pickup_city_name').on('input', function() {
-  $('input.sdek_v2_pickup_city').val('');
+$('input.sdek-v2-pickup-city-name').on('input', function() {
+  $('input.sdek-v2-pickup-city').val('');
   $(this).trigger($.Event('keydown', {keyCode: 65}));
 });
 
-$('input.sdek_v2_pickup_city_name').autocomplete({
+$('input.sdek-v2-pickup-city-name').autocomplete({
   'source': function(request, response) {
     $.ajax({
       url: '{{ get_cities }}&filter_name=' +  encodeURIComponent(request),
@@ -1670,31 +1637,31 @@ $('input.sdek_v2_pickup_city_name').autocomplete({
     });
   },
   'select': function(item) {
-    $('input.sdek_v2_pickup_city_name').val(item['label']);
-    $('input.sdek_v2_pickup_city').val(item['value']);
+    $('input.sdek-v2-pickup-city-name').val(item['label']);
+    $('input.sdek-v2-pickup-city').val(item['value']);
 
     if (String(item['value']) !== String(shipmentCity)) {
       shipmentCity = item['value'];
-      $('input.sdek_v2_shipment_point_name').val('').closest('.form-group').removeClass('has-error');
-      $('input.sdek_v2_shipment_point').val('');
+      $('input.sdek-v2-shipment-point-name').val('').closest('.form-group').removeClass('has-error');
+      $('input.sdek-v2-shipment-point').val('');
     }
   }
 });
 
-var shipmentCity = $('input.sdek_v2_pickup_city').val();
+var shipmentCity = $('input.sdek-v2-pickup-city').val();
 
-$('input.sdek_v2_shipment_point_name').on('input', function() {
+$('input.sdek-v2-shipment-point-name').on('input', function() {
   var text = $.trim($(this).val());
 
-  $('input.sdek_v2_shipment_point').val(/^[a-z]+[0-9]+$/i.test(text) ? text.toUpperCase() : '');
+  $('input.sdek-v2-shipment-point').val(/^[a-z]+[0-9]+$/i.test(text) ? text.toUpperCase() : '');
   $(this).trigger($.Event('keydown', {keyCode: 65}));
 }).on('change', function() {
-  $(this).closest('.form-group').toggleClass('has-error', $.trim($(this).val()) !== '' && $('input.sdek_v2_shipment_point').val() === '');
+  $(this).closest('.form-group').toggleClass('has-error', $.trim($(this).val()) !== '' && $('input.sdek-v2-shipment-point').val() === '');
 });
 
-$('input.sdek_v2_shipment_point_name').autocomplete({
+$('input.sdek-v2-shipment-point-name').autocomplete({
   'source': function(request, response) {
-    var city = $('input.sdek_v2_pickup_city').val();
+    var city = $('input.sdek-v2-pickup-city').val();
 
     if (!city) {
       response([]);
@@ -1716,8 +1683,8 @@ $('input.sdek_v2_shipment_point_name').autocomplete({
     });
   },
   'select': function(item) {
-    $('input.sdek_v2_shipment_point_name').val(item['name']).closest('.form-group').removeClass('has-error');
-    $('input.sdek_v2_shipment_point').val(item['value']);
+    $('input.sdek-v2-shipment-point-name').val(item['name']).closest('.form-group').removeClass('has-error');
+    $('input.sdek-v2-shipment-point').val(item['value']);
   }
 });
 
@@ -1750,11 +1717,11 @@ function cacheRequest(url, selector) {
 }
 
 function clearCache() {
-  cacheRequest('{{ clear_cache }}', '#sdek_clear_cache');
+  cacheRequest('{{ clear_cache }}', '#sdek-clear-cache');
 }
 
 function refreshCache() {
-  var button = $('#sdek_refresh_cache');
+  var button = $('#sdek-refresh-cache');
   var original = button.html();
   var offset = 0;
   var updated = 0;
@@ -1847,7 +1814,7 @@ function addStop() {
   html += '    <label>{{ entry_variant }}</label>';
   html += '    <div class="well well-sm pre-scrollable">';
   {% for variant in variants %}
-  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_stops[' + stop_row + '][variant][]" value="{{ variant.code }}" /> {{ variant.name }}</label></div>';
+  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_stops[' + stop_row + '][variant][]" value="{{ variant.code }}" /> {{ variant.name|e('js') }}</label></div>';
   {% endfor %}
   html += '    </div>';
   html += '  </div>';
@@ -1856,7 +1823,7 @@ function addStop() {
   html += '    <div class="well well-sm">';
   html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_stops[' + stop_row + '][customer_group][]" value="0"  /> <strong>{{ text_guest }}</strong></label></div>';
   {% for customer_group in customer_groups %}
-  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_stops[' + stop_row + '][customer_group][]" value="{{ customer_group.customer_group_id }}"  /> {{ customer_group.name }}</label></div>';
+  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_stops[' + stop_row + '][customer_group][]" value="{{ customer_group.customer_group_id }}"  /> {{ customer_group.name|e('js') }}</label></div>';
   {% endfor %}
   html += '    </div>';
   html += '  </div>';
@@ -1864,7 +1831,7 @@ function addStop() {
   html += '    <label>{{ entry_geo_zone }}</label>';
   html += '    <div class="well well-sm">';
   {% for geo_zone in geo_zones %}
-  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_stops[' + stop_row + '][geo_zone][]" value="{{ geo_zone.geo_zone_id }}"  /> {{ geo_zone.name }}</label></div>';
+  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_stops[' + stop_row + '][geo_zone][]" value="{{ geo_zone.geo_zone_id }}"  /> {{ geo_zone.name|e('js') }}</label></div>';
   {% endfor %}
   html += '    </div>';
   html += '  </div>';
@@ -1966,7 +1933,7 @@ function addCost() {
   html += '    <label>{{ entry_variant }}</label>';
   html += '    <div class="well well-sm pre-scrollable">';
   {% for variant in variants %}
-  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_costs[' + cost_row + '][variant][]" value="{{ variant.code }}" /> {{ variant.name }}</label></div>';
+  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_costs[' + cost_row + '][variant][]" value="{{ variant.code }}" /> {{ variant.name|e('js') }}</label></div>';
   {% endfor %}
   html += '    </div>';
   html += '  </div>';
@@ -1975,7 +1942,7 @@ function addCost() {
   html += '    <div class="well well-sm">';
   html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_costs[' + cost_row + '][customer_group][]" value="0"  /> <strong>{{ text_guest }}</strong></label></div>';
   {% for customer_group in customer_groups %}
-  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_costs[' + cost_row + '][customer_group][]" value="{{ customer_group.customer_group_id }}"  /> {{ customer_group.name }}</label></div>';
+  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_costs[' + cost_row + '][customer_group][]" value="{{ customer_group.customer_group_id }}"  /> {{ customer_group.name|e('js') }}</label></div>';
   {% endfor %}
   html += '    </div>';
   html += '  </div>';
@@ -1983,7 +1950,7 @@ function addCost() {
   html += '    <label>{{ entry_geo_zone }}</label>';
   html += '    <div class="well well-sm">';
   {% for geo_zone in geo_zones %}
-  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_costs[' + cost_row + '][geo_zone][]" value="{{ geo_zone.geo_zone_id }}"  /> {{ geo_zone.name }}</label></div>';
+  html += '      <div class="checkbox"><label><input type="checkbox" name="shipping_sdek_v2_costs[' + cost_row + '][geo_zone][]" value="{{ geo_zone.geo_zone_id }}"  /> {{ geo_zone.name|e('js') }}</label></div>';
   {% endfor %}
   html += '    </div>';
   html += '  </div>';
@@ -2113,12 +2080,12 @@ function addTracking() {
   html  = '<tr id="tracking-row-' + tracking_row + '">';
   html += '  <td class="text-left"><select name="shipping_sdek_v2_trackings[' + tracking_row + '][shipping_status]" class="form-control">';
   {% for code, name in cdek_statuses %}
-  html += '<option value="{{ code }}">{{ name }}</option>';
+  html += '<option value="{{ code }}">{{ name|e('js') }}</option>';
   {% endfor %}
   html += '  </select></td>';
   html += '  <td class="text-left"><select name="shipping_sdek_v2_trackings[' + tracking_row + '][order_status]" class="form-control">';
   {% for order_status in order_statuses %}
-  html += '<option value="{{ order_status.order_status_id }}">{{ order_status.name }}</option>';
+  html += '<option value="{{ order_status.order_status_id }}">{{ order_status.name|e('js') }}</option>';
   {% endfor %}
   html += '  </select></td>';
   html += '  <td class="text-center"><input type="checkbox" name="shipping_sdek_v2_trackings[' + tracking_row + '][notify]" value="1" /></td>';

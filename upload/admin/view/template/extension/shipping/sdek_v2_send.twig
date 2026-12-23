@@ -25,66 +25,90 @@
         <div class="panel-body">
           <div class="row">
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_recipient_name }}</label>
-              <input type="text" name="order[{{ order.order_id }}][recipient_name]" value="{{ order.recipient_name|e }}" class="form-control" />
+              <div class="form-group">
+                <label class="control-label">{{ entry_recipient_name }}</label>
+                <input type="text" name="order[{{ order.order_id }}][recipient_name]" value="{{ order.recipient_name|e }}" class="form-control" />
+              </div>
             </div>
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_recipient_phone }}</label>
-              <input type="text" name="order[{{ order.order_id }}][recipient_phone]" value="{{ order.recipient_phone|e }}" class="form-control" />
+              <div class="form-group">
+                <label class="control-label">{{ entry_recipient_phone }}</label>
+                <input type="text" name="order[{{ order.order_id }}][recipient_phone]" value="{{ order.recipient_phone|e }}" class="form-control" />
+              </div>
             </div>
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_recipient_email }}</label>
-              <input type="email" name="order[{{ order.order_id }}][recipient_email]" value="{{ order.recipient_email|e }}" class="form-control" />
+              <div class="form-group">
+                <label class="control-label">{{ entry_recipient_email }}</label>
+                <input type="email" name="order[{{ order.order_id }}][recipient_email]" value="{{ order.recipient_email|e }}" class="form-control" />
+              </div>
             </div>
           </div>
-          <div class="row" style="margin-top: 15px;">
+          <div class="row">
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_order_number }}</label>
-              <input type="text" name="order[{{ order.order_id }}][number]" value="{{ order.number|e }}" maxlength="40" class="form-control" />
-              <p class="help-block">{{ help_order_number }}</p>
+              <div class="form-group">
+                <label class="control-label">{{ entry_order_number }}</label>
+                <input type="text" name="order[{{ order.order_id }}][number]" value="{{ order.number|e }}" maxlength="40" class="form-control" />
+                <p class="help-block">{{ help_order_number }}</p>
+              </div>
             </div>
           </div>
-          <div class="row" style="margin-top: 15px;">
+          <div class="row">
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_recipient_city }}</label>
-              <input type="text" name="order[{{ order.order_id }}][to_city]" value="{{ order.to_city|e }}" class="form-control sdek-v2-city-name" autocomplete="off" />
-              <input type="hidden" name="order[{{ order.order_id }}][to_city_code]" value="{{ order.to_city_code|e }}" class="sdek-v2-city-code" />
+              <div class="form-group">
+                <label class="control-label">{{ entry_recipient_city }}</label>
+                <input type="text" name="order[{{ order.order_id }}][to_city]" value="{{ order.to_city|e }}" class="form-control sdek-v2-city-name" autocomplete="off" />
+                <input type="hidden" name="order[{{ order.order_id }}][to_city_code]" value="{{ order.to_city_code|e }}" class="sdek-v2-city-code" />
+              </div>
             </div>
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_recipient_address }}</label>
-              <input type="text" name="order[{{ order.order_id }}][to_address]" value="{{ order.to_address|e }}" class="form-control" />
+              <div class="form-group">
+                <label class="control-label">{{ entry_recipient_address }}</label>
+                <input type="text" name="order[{{ order.order_id }}][to_address]" value="{{ order.to_address|e }}" class="form-control" />
+              </div>
             </div>
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_pvz_code }}</label>
-              <input type="text" name="order[{{ order.order_id }}][delivery_point]" value="{{ order.point|e }}" class="form-control sdek-v2-point" autocomplete="off" />
-              <select class="form-control sdek-v2-point-select" style="margin-top: 6px;" aria-label="{{ entry_pvz_code }}">
-                <option value="">{{ text_point_select_empty }}</option>
-              </select>
+              <div class="form-group">
+                <label class="control-label">{{ entry_pvz_code }}</label>
+                <input type="text" name="order[{{ order.order_id }}][delivery_point]" value="{{ order.point|e }}" class="form-control sdek-v2-point" autocomplete="off" />
+                <select class="form-control sdek-v2-point-select" aria-label="{{ entry_pvz_code }}">
+                  <option value="">{{ text_point_select_empty }}</option>
+                </select>
+              </div>
             </div>
           </div>
           <p class="help-block">{{ help_recipient_delivery }}</p>
           <div class="row">
             <div class="col-sm-3">
-              <label class="control-label">{{ column_tariff }}</label>
-              <input type="text" name="order[{{ order.order_id }}][tariff_code]" value="{{ order.tariff_code|e }}" class="form-control" />
+              <div class="form-group">
+                <label class="control-label">{{ column_tariff }}</label>
+                <input type="text" name="order[{{ order.order_id }}][tariff_code]" value="{{ order.tariff_code|e }}" class="form-control" />
+              </div>
             </div>
             <div class="col-sm-9">
-              <label class="control-label">{{ entry_comment }}</label>
-              <input type="text" name="order[{{ order.order_id }}][comment]" value="{{ order.comment|e }}" maxlength="255" class="form-control" />
+              <div class="form-group">
+                <label class="control-label">{{ entry_comment }}</label>
+                <input type="text" name="order[{{ order.order_id }}][comment]" value="{{ order.comment|e }}" maxlength="255" class="form-control" />
+              </div>
             </div>
           </div>
-          <div class="row" style="margin-top: 15px;">
+          <div class="row">
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_delivery_cost }}</label>
-              <input type="text" name="order[{{ order.order_id }}][delivery_cost]" value="{{ order.delivery_cost|e }}" class="form-control sdek-v2-cod-field" />
+              <div class="form-group">
+                <label class="control-label">{{ entry_delivery_cost }}</label>
+                <input type="text" name="order[{{ order.order_id }}][delivery_cost]" value="{{ order.delivery_cost|e }}" class="form-control sdek-v2-cod-field" />
+              </div>
             </div>
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_delivery_vat_rate }}</label>
-              <input type="text" name="order[{{ order.order_id }}][delivery_vat_rate]" value="{{ order.delivery_vat_rate|e }}" class="form-control sdek-v2-cod-field" />
+              <div class="form-group">
+                <label class="control-label">{{ entry_delivery_vat_rate }}</label>
+                <input type="text" name="order[{{ order.order_id }}][delivery_vat_rate]" value="{{ order.delivery_vat_rate|e }}" class="form-control sdek-v2-cod-field" />
+              </div>
             </div>
             <div class="col-sm-4">
-              <label class="control-label">{{ entry_delivery_vat_sum }}</label>
-              <input type="text" name="order[{{ order.order_id }}][delivery_vat_sum]" value="{{ order.delivery_vat_sum|e }}" class="form-control sdek-v2-cod-field" />
+              <div class="form-group">
+                <label class="control-label">{{ entry_delivery_vat_sum }}</label>
+                <input type="text" name="order[{{ order.order_id }}][delivery_vat_sum]" value="{{ order.delivery_vat_sum|e }}" class="form-control sdek-v2-cod-field" />
+              </div>
             </div>
           </div>
           <p class="help-block">{{ help_delivery_cost }}</p>
@@ -94,33 +118,43 @@
             </div>
             <p class="help-block">{{ help_no_cod }}</p>
           </div>
-          <div class="well well-sm" style="margin-top: 15px;">
-            <h4 style="margin-top: 0;">{{ text_seller_section }}</h4>
+          <div class="well well-sm">
+            <h4>{{ text_seller_section }}</h4>
             <div class="row">
               <div class="col-sm-4">
-                <label class="control-label">{{ entry_seller_name }}</label>
-                <input type="text" name="order[{{ order.order_id }}][seller_name]" value="{{ order.seller_name|e }}" maxlength="255" class="form-control" />
+                <div class="form-group">
+                  <label class="control-label">{{ entry_seller_name }}</label>
+                  <input type="text" name="order[{{ order.order_id }}][seller_name]" value="{{ order.seller_name|e }}" maxlength="255" class="form-control" />
+                </div>
               </div>
               <div class="col-sm-4">
-                <label class="control-label">{{ entry_seller_inn }}</label>
-                <input type="text" name="order[{{ order.order_id }}][seller_inn]" value="{{ order.seller_inn|e }}" maxlength="12" class="form-control" />
+                <div class="form-group">
+                  <label class="control-label">{{ entry_seller_inn }}</label>
+                  <input type="text" name="order[{{ order.order_id }}][seller_inn]" value="{{ order.seller_inn|e }}" maxlength="12" class="form-control" />
+                </div>
               </div>
               <div class="col-sm-4">
-                <label class="control-label">{{ entry_seller_phone }}</label>
-                <input type="text" name="order[{{ order.order_id }}][seller_phone]" value="{{ order.seller_phone|e }}" maxlength="255" class="form-control" />
+                <div class="form-group">
+                  <label class="control-label">{{ entry_seller_phone }}</label>
+                  <input type="text" name="order[{{ order.order_id }}][seller_phone]" value="{{ order.seller_phone|e }}" maxlength="255" class="form-control" />
+                </div>
               </div>
             </div>
-            <div class="row" style="margin-top: 10px;">
+            <div class="row">
               <div class="col-sm-8">
-                <label class="control-label">{{ entry_seller_address }}</label>
-                <input type="text" name="order[{{ order.order_id }}][seller_address]" value="{{ order.seller_address|e }}" maxlength="255" class="form-control" />
+                <div class="form-group">
+                  <label class="control-label">{{ entry_seller_address }}</label>
+                  <input type="text" name="order[{{ order.order_id }}][seller_address]" value="{{ order.seller_address|e }}" maxlength="255" class="form-control" />
+                </div>
               </div>
               <div class="col-sm-4">
-                <label class="control-label">{{ entry_seller_ownership }}</label>
-                <input type="text" name="order[{{ order.order_id }}][seller_ownership]" value="{{ order.seller_ownership|e }}" maxlength="255" class="form-control" />
+                <div class="form-group">
+                  <label class="control-label">{{ entry_seller_ownership }}</label>
+                  <input type="text" name="order[{{ order.order_id }}][seller_ownership]" value="{{ order.seller_ownership|e }}" maxlength="255" class="form-control" />
+                </div>
               </div>
             </div>
-            <p class="help-block" style="margin-bottom: 0;">{{ text_seller_help }}</p>
+            <p class="help-block">{{ text_seller_help }}</p>
           </div>
           <div class="form-group">
             <label class="control-label">{{ entry_pack_mode }}</label>
@@ -182,11 +216,11 @@
                 {% for product in order.products %}
                 <tr>
                   <td class="text-left">{{ product.name|e }}</td>
-                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][ware_key]" value="{{ product.ware_key|e }}" class="form-control input-sm" style="width: 90px;" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][ware_key]" value="{{ product.ware_key|e }}" class="form-control input-sm" /></td>
                   <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][comment]" value="{{ product.comment|e }}" class="form-control input-sm" /></td>
-                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][quantity]" value="{{ product.quantity }}" class="form-control input-sm" style="width: 55px;" /></td>
+                  <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][quantity]" value="{{ product.quantity }}" class="form-control input-sm" /></td>
                   <td class="text-left sdek-v2-place-cell">
-                    <select name="order[{{ order.order_id }}][assign][{{ product.order_product_id }}]" class="form-control place-select-{{ order.order_id }}">
+                    <select name="order[{{ order.order_id }}][assign][{{ product.order_product_id }}]" class="form-control input-sm place-select-{{ order.order_id }}">
                       <option value="1">1</option>
                     </select>
                   </td>
@@ -196,9 +230,9 @@
                   <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][vat_rate]" value="{{ product.vat_rate|e }}" class="form-control input-sm" /></td>
                   <td><input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][vat_sum]" value="{{ product.vat_sum|e }}" class="form-control input-sm" /></td>
                   <td class="sdek-v2-item-dims">
-                    <input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][length]" value="{{ product.length }}" class="form-control input-sm" style="width: 45px;" title="{{ entry_length }}" />
-                    <input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][width]" value="{{ product.width }}" class="form-control input-sm" style="width: 45px;" title="{{ entry_width }}" />
-                    <input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][height]" value="{{ product.height }}" class="form-control input-sm" style="width: 45px;" title="{{ entry_height }}" />
+                    <input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][length]" value="{{ product.length }}" class="form-control input-sm" title="{{ entry_length }}" />
+                    <input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][width]" value="{{ product.width }}" class="form-control input-sm" title="{{ entry_width }}" />
+                    <input type="text" name="order[{{ order.order_id }}][items][{{ product.order_product_id }}][height]" value="{{ product.height }}" class="form-control input-sm" title="{{ entry_height }}" />
                   </td>
                 </tr>
                 {% endfor %}
@@ -213,7 +247,7 @@
             {% endfor %}
           </div>
           {% if order.payload %}
-          <pre style="margin-top: 15px; max-height: 260px; overflow: auto;">{{ order.payload|e }}</pre>
+          <pre class="pre-scrollable">{{ order.payload|e }}</pre>
           {% endif %}
         </div>
       </div>

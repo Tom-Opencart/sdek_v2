@@ -78,10 +78,9 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			'localisation/language',
 		];
 
-		foreach($models as $model) {
+		foreach ($models as $model) {
 			$this->load->model($model);
 		}
-
 
 		$variables = [
 			'logging'                               => '',
@@ -145,7 +144,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			'cap_title'                             => '{{logo}} Выберите город, чтобы увидеть стоимость доставки',
 			'cap_cost'                              => 0,
 			'trackings'                   => [],
-			'cron_key'                    => $this->generate_cron_key(),
+			'cron_key'                    => $this->generateCronKey(),
 			'update_statuses'             => [],
 			'update_day'                  => 30,
 			'admin_menu'                  => 1,
@@ -214,7 +213,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 		if (isset($this->request->post[$this->sdek->getPrefix() . '_map_button'])) {
 			$data[$this->sdek->getPrefix() . '_map_button'] = $this->request->post[$this->sdek->getPrefix() . '_map_button'];
-		} elseif ($this->config->has($this->sdek->getPrefix(). '_map_button')) {
+		} elseif ($this->config->has($this->sdek->getPrefix() . '_map_button')) {
 			$data[$this->sdek->getPrefix() . '_map_button'] = $this->config->get($this->sdek->getPrefix() . '_map_button');
 		} else {
 			$data[$this->sdek->getPrefix() . '_map_button'][$this->config->get('config_language_id')] = 'Выбрать пункт на карте';
@@ -245,9 +244,9 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$data['payment'] = $this->sdek->getLinkExtension('payment');
 		$data['order'] = $this->sdek->getLinkExtension('order');
 		$data['cancel'] = $this->sdek->getLinkExtensions();
-		$data['load_log'] = $this->sdek->getLinkExtension('load_log');
-		$data['download_log'] = $this->sdek->getLinkExtension('download_log');
-		$data['clear_log'] = $this->sdek->getLinkExtension('clear_log');
+		$data['load_log'] = $this->sdek->getLinkExtension('loadLog');
+		$data['download_log'] = $this->sdek->getLinkExtension('downloadLog');
+		$data['clear_log'] = $this->sdek->getLinkExtension('clearLog');
 		$data['get_cities'] = $this->sdek->getLinkExtension('getCities');
 		$data['get_shipment_points'] = $this->sdek->getLinkExtension('getShipmentPoints');
 		$data['clear_cache'] = $this->sdek->getLinkExtension('clearCache');
@@ -302,7 +301,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 		ksort($data['zone_groups']);
 		$data['zone_groups'] = array_values($data['zone_groups']);
-		$data['get_cron_key'] = $this->sdek->getLinkExtension('get_cron_key');
+		$data['get_cron_key'] = $this->sdek->getLinkExtension('getCronKey');
 		$data['order_statuses'] = $this->model_localisation_order_status->getOrderStatuses();
 		$data['statuses'] = $this->statics->get('statuses');
 		$data['languages'] = $this->model_localisation_language->getLanguages();
@@ -310,7 +309,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$data['update_url'] = (isset($this->request->server['HTTPS']) && (($this->request->server['HTTPS'] == 'on') || ($this->request->server['HTTPS'] == '1')) ? HTTPS_CATALOG : HTTP_CATALOG) . 'index.php?route=' . $this->sdek->getRoute() . '/trackOrderStatus&cron_key=' . $cron_key;
 		$data['points_url'] = (isset($this->request->server['HTTPS']) && (($this->request->server['HTTPS'] == 'on') || ($this->request->server['HTTPS'] == '1')) ? HTTPS_CATALOG : HTTP_CATALOG) . 'index.php?route=' . $this->sdek->getRoute() . '/refreshPoints&cron_key=' . $cron_key;
 		$data['webhook_url'] = (isset($this->request->server['HTTPS']) && (($this->request->server['HTTPS'] == 'on') || ($this->request->server['HTTPS'] == '1')) ? HTTPS_CATALOG : HTTP_CATALOG) . 'index.php?route=' . $this->sdek->getRoute() . '/webhook&cron_key=' . $cron_key;
-		$data['webhook_subscribe'] = $this->sdek->getLinkExtension('webhook_subscribe');
+		$data['webhook_subscribe'] = $this->sdek->getLinkExtension('webhookSubscribe');
 		$data['cdek_statuses'] = $this->statics->get('order_statuses');
 		$data['version'] = $this->statics->get('version');
 		$data['api_service'] = $this->statics->get('api_service');
@@ -379,11 +378,11 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->request->post = $post;
 	}
 
-	public function get_cron_key() {
+	public function getCronKey() {
 		$json = [];
 
 		if ($this->sdek->validate()) {
-			$json['success']['cron_key'] = $this->generate_cron_key();
+			$json['success']['cron_key'] = $this->generateCronKey();
 			$json['success']['update_url'] = (isset($this->request->server['HTTPS']) && (($this->request->server['HTTPS'] == 'on') || ($this->request->server['HTTPS'] == '1')) ? HTTPS_CATALOG : HTTP_CATALOG) . 'index.php?route=' . $this->sdek->getRoute() . '/trackOrderStatus&cron_key=' . $json['success']['cron_key'];
 			$json['success']['points_url'] = (isset($this->request->server['HTTPS']) && (($this->request->server['HTTPS'] == 'on') || ($this->request->server['HTTPS'] == '1')) ? HTTPS_CATALOG : HTTP_CATALOG) . 'index.php?route=' . $this->sdek->getRoute() . '/refreshPoints&cron_key=' . $json['success']['cron_key'];
 			$json['success']['webhook_url'] = (isset($this->request->server['HTTPS']) && (($this->request->server['HTTPS'] == 'on') || ($this->request->server['HTTPS'] == '1')) ? HTTPS_CATALOG : HTTP_CATALOG) . 'index.php?route=' . $this->sdek->getRoute() . '/webhook&cron_key=' . $json['success']['cron_key'];
@@ -397,7 +396,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function webhook_subscribe() {
+	public function webhookSubscribe() {
 		$this->load->language($this->sdek->getRoute());
 
 		$json = [];
@@ -426,11 +425,11 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	protected function generate_cron_key() {
+	protected function generateCronKey() {
 		return bin2hex(random_bytes(16));
 	}
 
-	public function load_log() {
+	public function loadLog() {
 		$this->load->language($this->sdek->getRoute());
 
 		$json = [];
@@ -463,7 +462,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function download_log() {
+	public function downloadLog() {
 		$this->load->language($this->sdek->getRoute());
 
 		$json = [];
@@ -472,7 +471,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			$file = DIR_LOGS . $this->code . '.log';
 
 			if (file_exists($file) && filesize($file) > 0) {
-				$json['success'] = $this->sdek->getLinkExtension('download_log_file');
+				$json['success'] = $this->sdek->getLinkExtension('downloadLogFile');
 			} else {
 				$json['error'] = $this->language->get('error_log_file');
 			}
@@ -484,7 +483,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function download_log_file() {
+	public function downloadLogFile() {
 		if ($this->sdek->validate()) {
 			$file = DIR_LOGS . $this->code . '.log';
 
@@ -501,7 +500,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		}
 	}
 
-	public function clear_log() {
+	public function clearLog() {
 		$this->load->language($this->sdek->getRoute());
 
 		$json = [];
@@ -762,7 +761,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 				'sticker'      => $this->sdek->getLinkExtension('sticker', '&order_id=' . $row['order_id']),
 				'courier'      => $this->sdek->getLinkExtension('courier', '&order_id=' . $row['order_id']),
 				'remove'       => $this->sdek->getLinkExtension('remove'),
-				'remove_db'    => $this->sdek->getLinkExtension('remove_db'),
+				'remove_db'    => $this->sdek->getLinkExtension('removeDb'),
 			];
 		}
 
@@ -1796,7 +1795,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$this->backToList('', sprintf($this->language->get('error_order'), $order_id, $delete_error));
 	}
 
-	public function remove_db() {
+	public function removeDb() {
 		$this->load->language($this->sdek->getRoute());
 
 		if (!$this->isPost()) {
@@ -2066,7 +2065,7 @@ JS;
 
 		$add = <<<'JS'
 if (String(json['shipping_methods'][i]['quote'][j]['code']).split('.')[0] == 'sdek_v2') {
-  $('select[name=\'shipping_method\']').parent().after(json['shipping_methods'][i]['quote'][j]['description']);
+	$('select[name=\'shipping_method\']').parent().after(json['shipping_methods'][i]['quote'][j]['description']);
 }
 JS;
 
@@ -2098,27 +2097,27 @@ JS;
 
 			$add = <<<'JS'
 function sdek_v2_set_pickup_id(id, type) {
-  $.ajax({
-    url: '{{CATALOG}}index.php?route=extension/shipping/' + $('select[name=\'shipping_method\'] option:selected').val().split('.')[0] + '/setPickupId&api_token={{API_TOKEN}}&store_id=' + $('select[name=\'store_id\'] option:selected').val(),
-    type: 'post',
-    data: 'id=' + id + '&type=' + type,
-    dataType: 'json',
-    crossDomain: true,
-    beforeSend: function() {
-      $('#button-shipping-method').button('loading');
-      $('.sdek_v2 > div').append(' <i class="fa fa-circle-o-notch fa-spin"></i>');
-    },
-    complete: function() {
-      $('#button-shipping-address').click();
-      $('#button-shipping-method').button('reset');
-      $('.sdek_v2 .fa-spin').remove();
-    }
-  });
+	$.ajax({
+		url: '{{CATALOG}}index.php?route=extension/shipping/' + $('select[name=\'shipping_method\'] option:selected').val().split('.')[0] + '/setPickupId&api_token={{API_TOKEN}}&store_id=' + $('select[name=\'store_id\'] option:selected').val(),
+		type: 'post',
+		data: 'id=' + id + '&type=' + type,
+		dataType: 'json',
+		crossDomain: true,
+		beforeSend: function() {
+			$('#button-shipping-method').button('loading');
+			$('.sdek_v2 > div').append(' <i class="fa fa-circle-o-notch fa-spin"></i>');
+		},
+		complete: function() {
+			$('#button-shipping-address').click();
+			$('#button-shipping-method').button('reset');
+			$('.sdek_v2 .fa-spin').remove();
+		}
+	});
 };
 
 $('#input-shipping-method').on('change', function() {
-  $('.sdek_v2').addClass('hidden');
-  $('div[data-shipping="' + $(this).val() + '"]').removeClass('hidden');
+	$('.sdek_v2').addClass('hidden');
+	$('div[data-shipping="' + $(this).val() + '"]').removeClass('hidden');
 });
 JS;
 
@@ -2178,103 +2177,103 @@ JS;
 						$add = <<<'JS'
 <script type="text/javascript">
 (function($) {
-  var cfg = {{CONFIG}};
-  function initOrderPoint() {
-    if (!cfg || !cfg.order_id || $('#sdek-v2-order-point').length) return;
-    var $zone = $('#input-shipping-zone').closest('.form-group');
-    if (!$zone.length) $zone = $('#tab-shipping .form-group').last();
-    if (!$zone.length) return;
-    var $group = $('<div class="form-group sdek-v2-order-point" id="sdek-v2-order-point"></div>');
-    var $label = $('<label class="col-sm-2 control-label"></label>').attr('for', 'input-sdek-v2-order-point').text(cfg.label);
-    var $col = $('<div class="col-sm-10"></div>');
-    var $select = $('<select class="form-control" id="input-sdek-v2-order-point"></select>');
-    var $btn = $('<button type="button" class="btn btn-primary" style="margin-top:6px;"></button>').text(cfg.button);
-    var $status = $('<div class="help-block"></div>').text(cfg.help);
-    $col.append($select).append($btn).append($status);
-    $group.append($label).append($col);
-    $zone.after($group);
-    var current = cfg.current || '';
-    var expectedType = cfg.type === 'postamat' ? 'POSTAMAT' : 'PVZ';
-    function showMessage(type, text) {
-      $status.removeClass('text-danger text-success').addClass(type === 'error' ? 'text-danger' : 'text-success').text(text);
-    }
-    function syncSession(code) {
-      if (!cfg.catalog || !cfg.api_token || !code) return;
-      $.ajax({
-        url: cfg.catalog + 'index.php?route=extension/shipping/sdek_v2/setPickupId&api_token=' + encodeURIComponent(cfg.api_token) + '&store_id=' + encodeURIComponent(cfg.store_id || 0),
-        type: 'post',
-        data: {id: code, type: cfg.type}
-      });
-    }
-    function loadPoints() {
-      $select.prop('disabled', true).empty().append($('<option></option>').val('').text(cfg.loading));
-      $.ajax({
-        url: cfg.get_points + '&city_code=' + encodeURIComponent(cfg.city_code),
-        dataType: 'json',
-        success: function(items) {
-          $select.empty();
-          var found = false;
-          if ($.isArray(items)) {
-            $.each(items, function(i, item) {
-              if (!item || !item.code) return;
-              if (String(item.type || '').toUpperCase() !== expectedType) return;
-              var text = item.code + ' — ' + (item.address || '');
-              if (item.work_time) text += ' (' + item.work_time + ')';
-              var $opt = $('<option></option>').val(item.code).text(text);
-              if (String(item.code) === String(current)) { $opt.prop('selected', true); found = true; }
-              $select.append($opt);
-            });
-          }
-          if (!found && current) {
-            $select.prepend($('<option></option>').val(current).text(current).prop('selected', true));
-          }
-          if (!$select.find('option').length) {
-            $select.append($('<option></option>').val('').text(cfg.none));
-          }
-          $select.prop('disabled', false);
-        },
-        error: function() {
-          $select.empty().append($('<option></option>').val(current).text(current || cfg.none)).prop('disabled', false);
-          showMessage('error', cfg.none);
-        }
-      });
-    }
-    $btn.on('click', function() {
-      var code = $.trim($select.val());
-      if (!code) { showMessage('error', cfg.empty); return; }
-      $btn.prop('disabled', true).text(cfg.saving);
-      $.ajax({
-        url: cfg.save_url,
-        type: 'post',
-        data: {order_id: cfg.order_id, delivery_point: code},
-        dataType: 'json',
-        success: function(json) {
-          if (json && json.success) {
-            current = code;
-            if (json.shipping_method) {
-              var $opt = $('#input-shipping-method option:selected');
-              if ($opt.length) $opt.text(json.shipping_method);
-            }
-            syncSession(code);
-            showMessage('success', json.message || cfg.saved);
-          } else {
-            $select.val(current);
-            showMessage('error', (json && json.error) ? json.error : cfg.error);
-          }
-        },
-        error: function() {
-          $select.val(current);
-          showMessage('error', cfg.error);
-        },
-        complete: function() {
-          $btn.prop('disabled', false).text(cfg.button);
-        }
-      });
-    });
-    loadPoints();
-    if (current) syncSession(current);
-  }
-  $(function() { initOrderPoint(); });
+	var cfg = {{CONFIG}};
+	function initOrderPoint() {
+		if (!cfg || !cfg.order_id || $('#sdek-v2-order-point').length) return;
+		var $zone = $('#input-shipping-zone').closest('.form-group');
+		if (!$zone.length) $zone = $('#tab-shipping .form-group').last();
+		if (!$zone.length) return;
+		var $group = $('<div class="form-group sdek-v2-order-point" id="sdek-v2-order-point"></div>');
+		var $label = $('<label class="col-sm-2 control-label"></label>').attr('for', 'input-sdek-v2-order-point').text(cfg.label);
+		var $col = $('<div class="col-sm-10"></div>');
+		var $select = $('<select class="form-control" id="input-sdek-v2-order-point"></select>');
+		var $btn = $('<button type="button" class="btn btn-primary"></button>').text(cfg.button);
+		var $status = $('<div class="help-block"></div>').text(cfg.help);
+		$col.append($select).append($btn).append($status);
+		$group.append($label).append($col);
+		$zone.after($group);
+		var current = cfg.current || '';
+		var expectedType = cfg.type === 'postamat' ? 'POSTAMAT' : 'PVZ';
+		function showMessage(type, text) {
+			$status.removeClass('text-danger text-success').addClass(type === 'error' ? 'text-danger' : 'text-success').text(text);
+		}
+		function syncSession(code) {
+			if (!cfg.catalog || !cfg.api_token || !code) return;
+			$.ajax({
+				url: cfg.catalog + 'index.php?route=extension/shipping/sdek_v2/setPickupId&api_token=' + encodeURIComponent(cfg.api_token) + '&store_id=' + encodeURIComponent(cfg.store_id || 0),
+				type: 'post',
+				data: {id: code, type: cfg.type}
+			});
+		}
+		function loadPoints() {
+			$select.prop('disabled', true).empty().append($('<option></option>').val('').text(cfg.loading));
+			$.ajax({
+				url: cfg.get_points + '&city_code=' + encodeURIComponent(cfg.city_code),
+				dataType: 'json',
+				success: function(items) {
+					$select.empty();
+					var found = false;
+					if ($.isArray(items)) {
+						$.each(items, function(i, item) {
+							if (!item || !item.code) return;
+							if (String(item.type || '').toUpperCase() !== expectedType) return;
+							var text = item.code + ' — ' + (item.address || '');
+							if (item.work_time) text += ' (' + item.work_time + ')';
+							var $opt = $('<option></option>').val(item.code).text(text);
+							if (String(item.code) === String(current)) { $opt.prop('selected', true); found = true; }
+							$select.append($opt);
+						});
+					}
+					if (!found && current) {
+						$select.prepend($('<option></option>').val(current).text(current).prop('selected', true));
+					}
+					if (!$select.find('option').length) {
+						$select.append($('<option></option>').val('').text(cfg.none));
+					}
+					$select.prop('disabled', false);
+				},
+				error: function() {
+					$select.empty().append($('<option></option>').val(current).text(current || cfg.none)).prop('disabled', false);
+					showMessage('error', cfg.none);
+				}
+			});
+		}
+		$btn.on('click', function() {
+			var code = $.trim($select.val());
+			if (!code) { showMessage('error', cfg.empty); return; }
+			$btn.prop('disabled', true).text(cfg.saving);
+			$.ajax({
+				url: cfg.save_url,
+				type: 'post',
+				data: {order_id: cfg.order_id, delivery_point: code},
+				dataType: 'json',
+				success: function(json) {
+					if (json && json.success) {
+						current = code;
+						if (json.shipping_method) {
+							var $opt = $('#input-shipping-method option:selected');
+							if ($opt.length) $opt.text(json.shipping_method);
+						}
+						syncSession(code);
+						showMessage('success', json.message || cfg.saved);
+					} else {
+						$select.val(current);
+						showMessage('error', (json && json.error) ? json.error : cfg.error);
+					}
+				},
+				error: function() {
+					$select.val(current);
+					showMessage('error', cfg.error);
+				},
+				complete: function() {
+					$btn.prop('disabled', false).text(cfg.button);
+				}
+			});
+		});
+		loadPoints();
+		if (current) syncSession(current);
+	}
+	$(function() { initOrderPoint(); });
 })(jQuery);
 </script>
 JS;
@@ -2318,12 +2317,6 @@ JS;
 	public function install() {
 		if (!$this->user->hasPermission('modify', 'extension/extension/shipping')) {
 			return;
-		}
-
-		$legacy_menu = DIR_APPLICATION . 'controller/extension/shipping/' . $this->code . '_menu.php';
-
-		if (is_file($legacy_menu)) {
-			@unlink($legacy_menu);
 		}
 
 		$this->load->model('setting/event');

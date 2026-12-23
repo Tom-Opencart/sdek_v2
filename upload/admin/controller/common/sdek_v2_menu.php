@@ -5,6 +5,8 @@ class ControllerCommonSdekV2Menu extends Controller {
 			return;
 		}
 
+		$this->load->language('common/sdek_v2_menu');
+
 		if (!isset($data['menus']) || !is_array($data['menus'])) {
 			$data['menus'] = array();
 		}
@@ -16,31 +18,31 @@ class ControllerCommonSdekV2Menu extends Controller {
 		$target = '<script>var a=document.currentScript.parentNode;a.target="_blank";a.rel="noopener";</script>';
 
 		$children[] = array(
-			'name'     => '<span class="fa fa-truck fa-fw"></span> Настройки',
+			'name'     => '<span class="fa fa-truck fa-fw"></span> ' . $this->language->get('text_sdek_v2_settings'),
 			'href'     => $this->url->link('extension/shipping/sdek_v2', 'user_token=' . $user_token, true),
 			'children' => array()
 		);
 
 		$children[] = array(
-			'name'     => '<span class="fa fa-shopping-cart fa-fw"></span> Заказы',
+			'name'     => '<span class="fa fa-shopping-cart fa-fw"></span> ' . $this->language->get('text_sdek_v2_orders'),
 			'href'     => $this->url->link('extension/shipping/sdek_v2/order', 'user_token=' . $user_token, true),
 			'children' => array()
 		);
 
 		$children[] = array(
-			'name'     => '<span class="fa fa-file-text-o fa-fw"></span> Документация' . $target,
+			'name'     => '<span class="fa fa-file-text-o fa-fw"></span> ' . $this->language->get('text_sdek_v2_docs') . $target,
 			'href'     => 'https://tom-opencart.github.io/sdek_v2/',
 			'children' => array()
 		);
 
 		$children[] = array(
-			'name'     => '<span class="fa fa-book fa-fw"></span> Документация API' . $target,
+			'name'     => '<span class="fa fa-book fa-fw"></span> ' . $this->language->get('text_sdek_v2_api_docs') . $target,
 			'href'     => 'https://apidoc.cdek.ru/',
 			'children' => array()
 		);
 
 		$children[] = array(
-			'name'     => '<span class="fa fa-user fa-fw"></span> Кабинет СДЭК' . $target,
+			'name'     => '<span class="fa fa-user fa-fw"></span> ' . $this->language->get('text_sdek_v2_account') . $target,
 			'href'     => 'https://lk.cdek.ru',
 			'children' => array()
 		);
@@ -48,7 +50,7 @@ class ControllerCommonSdekV2Menu extends Controller {
 		$data['menus'][] = array(
 			'id'       => 'menu-sdek-v2',
 			'icon'     => 'fa-cube',
-			'name'     => 'СДЭК',
+			'name'     => $this->language->get('text_sdek_v2'),
 			'href'     => '',
 			'children' => $children
 		);

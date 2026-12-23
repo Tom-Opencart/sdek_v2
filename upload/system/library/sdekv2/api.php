@@ -254,24 +254,7 @@ class Api {
 		return $this->request('intakes', 'POST', 'intakes', $payload);
 	}
 
-	public function getIntake($uuid) {
-		return $this->request('intakes/get', 'GET', 'intakes/' . rawurlencode($uuid));
-	}
-
-	public function deleteIntake($uuid) {
-		return $this->request('intakes/delete', 'DELETE', 'intakes/' . rawurlencode($uuid));
-	}
-
 	public function createWebhook($type, $url) {
 		return $this->request('webhooks', 'POST', 'webhooks', ['type' => $type, 'url' => $url]);
 	}
-
-	public function getWebhooks() {
-		return $this->request('webhooks/list', 'GET', 'webhooks');
-	}
-
-	public function deleteWebhook($uuid) {
-		return $this->request('webhooks/delete', 'DELETE', 'webhooks/' . rawurlencode($uuid));
-	}
-
 }

@@ -268,12 +268,6 @@ class ModelExtensionShippingSdekV2 extends Model {
 		return $query->rows;
 	}
 
-	public function hasOrderStatus($order_id, $code) {
-		$query = $this->db->query("SELECT state_id FROM `" . DB_PREFIX . $this->code . "_order_status` WHERE order_id = '" . (int)$order_id . "' AND code = '" . $this->db->escape($code) . "'");
-
-		return $query->num_rows > 0;
-	}
-
 	public function lockExportOrder($order_id) {
 		$this->db->query("UPDATE `" . DB_PREFIX . $this->code . "_order` SET status = 'SENDING', date = NOW() WHERE order_id = '" . (int)$order_id . "' AND (uuid IS NULL OR uuid = '') AND (status != 'SENDING' OR date IS NULL OR date < DATE_SUB(NOW(), INTERVAL 5 MINUTE))");
 
@@ -332,22 +326,6 @@ class ModelExtensionShippingSdekV2 extends Model {
 
 	protected function toNumber($value, $default = 0) {
 		return $value > 0 ? $value : $default;
-	}
-
-	public function getOrderProductList($order_id) {
-		$this->load->model('sale/order');
-
-		$products = [];
-
-		foreach ($this->model_sale_order->getOrderProducts($order_id) as $product) {
-			$products[] = [
-				'order_product_id' => (int)$product['order_product_id'],
-				'name'             => $product['name'],
-				'quantity'         => (int)$product['quantity'],
-			];
-		}
-
-		return $products;
 	}
 
 	public function getOrderItems($order_id, $order = null) {
@@ -979,7 +957,6 @@ class ModelExtensionShippingSdekV2 extends Model {
 			) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci"
 		);
 
-
 		$this->db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . $this->code . "_order_status` (
 			`state_id` int(11) NOT NULL AUTO_INCREMENT,
 			`order_id` int(11) NOT NULL,
@@ -994,7 +971,6 @@ class ModelExtensionShippingSdekV2 extends Model {
 			UNIQUE KEY `order_id_date_code` (`order_id`, `date`, `code`)
 			) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci"
 		);
-
 	}
 
 	public function uninstall() {
