@@ -297,7 +297,7 @@ class Locator {
 		return $length > 0 && array_slice($a, 0, $length) == array_slice($b, 0, $length);
 	}
 
-	public function getPoints($city_code, $ttl_hours, $timeout = 0) {
+	protected function loadPoints($city_code, $ttl_hours, $timeout = 0) {
 		$city_code = (int)$city_code;
 		$ttl_hours = (int)$ttl_hours;
 
@@ -308,10 +308,28 @@ class Locator {
 		if (!$fresh) {
 			$this->refreshPoints($city_code, $ttl_hours, $timeout);
 		}
+	}
 
-		$query = $this->db->query("SELECT * FROM " . $this->table('point') . " WHERE city_code = '" . $city_code . "' AND is_handout = 1 ORDER BY address ASC");
+	public function getPoints($city_code, $ttl_hours, $timeout = 0) {
+		$this->loadPoints($city_code, $ttl_hours, $timeout);
+
+		$query = $this->db->query("SELECT * FROM " . $this->table('point') . " WHERE city_code = '" . (int)$city_code . "' AND is_handout = 1 ORDER BY address ASC");
 
 		return $query->rows;
+	}
+
+	public function getShipmentPoints($city_code, $ttl_hours, $timeout = 0) {
+		$this->loadPoints($city_code, $ttl_hours, $timeout);
+
+		$query = $this->db->query("SELECT * FROM " . $this->table('point') . " WHERE city_code = '" . (int)$city_code . "' AND is_reception = 1 AND take_only = 0 AND type = 'PVZ' ORDER BY address ASC");
+
+		return $query->rows;
+	}
+
+	public function getPointByCode($code) {
+		$query = $this->db->query("SELECT * FROM " . $this->table('point') . " WHERE code = '" . $this->db->escape((string)$code) . "'");
+
+		return $query->row;
 	}
 
 	public function refreshPoints($city_code, $ttl_hours, $timeout = 0) {

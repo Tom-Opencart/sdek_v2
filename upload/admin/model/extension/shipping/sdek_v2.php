@@ -58,6 +58,50 @@ class ModelExtensionShippingSdekV2 extends Model {
 		return $data;
 	}
 
+	public function searchShipmentPoints($city_code, $search, $limit = 15) {
+		$ttl = (int)$this->config->get($this->sdek->getPrefix() . '_points_ttl');
+		$words = preg_split('/[\s,]+/u', mb_strtolower($this->decode($search), 'UTF-8'), -1, PREG_SPLIT_NO_EMPTY);
+		$data = [];
+
+		foreach ($this->locator->getShipmentPoints((int)$city_code, $ttl > 0 ? $ttl : 24) as $point) {
+			$name = $this->getShipmentPointName($point);
+			$haystack = mb_strtolower($name . ' ' . $point['name'] . ' ' . $point['nearest_metro_station'], 'UTF-8');
+
+			foreach ((array)$words as $word) {
+				if (mb_strpos($haystack, $word, 0, 'UTF-8') === false) {
+					continue 2;
+				}
+			}
+
+			$data[] = [
+				'code' => $point['code'],
+				'name' => $name,
+			];
+
+			if (count($data) >= (int)$limit) {
+				break;
+			}
+		}
+
+		return $data;
+	}
+
+	public function getShipmentPointLabel($code) {
+		$code = $this->decode($code);
+
+		if ($code === '') {
+			return '';
+		}
+
+		$point = $this->locator->getPointByCode($code);
+
+		return $point ? $this->getShipmentPointName($point) : $code;
+	}
+
+	protected function getShipmentPointName($point) {
+		return $point['code'] . ($point['address'] !== '' ? ', ' . $point['address'] : '');
+	}
+
 	public function searchCities($name, $country_code = '', $region = '') {
 		return $this->locator->searchCities($name, $country_code, 10, $region);
 	}

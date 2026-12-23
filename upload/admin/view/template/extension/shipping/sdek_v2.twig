@@ -1049,7 +1049,8 @@
                 <div class="form-group">
                   <label class="col-sm-3 control-label">{{ entry_shipment_point }}</label>
                   <div class="col-sm-9">
-                    <input type="text" name="shipping_sdek_v2_shipment_point" value="{{ shipping_sdek_v2_shipment_point }}" class="form-control" />
+                    <input type="text" value="{{ shipment_point_label|e }}" placeholder="{{ text_shipment_point_search }}" class="form-control sdek_v2_shipment_point_name" />
+                    <input type="hidden" name="shipping_sdek_v2_shipment_point" value="{{ shipping_sdek_v2_shipment_point }}" class="sdek_v2_shipment_point" />
                     <div class="help-block">{{ help_shipment_point }}</div>
                   </div>
                 </div>
@@ -1660,6 +1661,52 @@ $('input.sdek_v2_pickup_city_name').autocomplete({
   'select': function(item) {
     $('input.sdek_v2_pickup_city_name').val(item['label']);
     $('input.sdek_v2_pickup_city').val(item['value']);
+
+    if (String(item['value']) !== String(shipmentCity)) {
+      shipmentCity = item['value'];
+      $('input.sdek_v2_shipment_point_name').val('').closest('.form-group').removeClass('has-error');
+      $('input.sdek_v2_shipment_point').val('');
+    }
+  }
+});
+
+var shipmentCity = $('input.sdek_v2_pickup_city').val();
+
+$('input.sdek_v2_shipment_point_name').on('input', function() {
+  var text = $.trim($(this).val());
+
+  $('input.sdek_v2_shipment_point').val(/^[a-z]+[0-9]+$/i.test(text) ? text.toUpperCase() : '');
+  $(this).trigger($.Event('keydown', {keyCode: 65}));
+}).on('change', function() {
+  $(this).closest('.form-group').toggleClass('has-error', $.trim($(this).val()) !== '' && $('input.sdek_v2_shipment_point').val() === '');
+});
+
+$('input.sdek_v2_shipment_point_name').autocomplete({
+  'source': function(request, response) {
+    var city = $('input.sdek_v2_pickup_city').val();
+
+    if (!city) {
+      response([]);
+      return;
+    }
+
+    $.ajax({
+      url: '{{ get_shipment_points }}&city_code=' + encodeURIComponent(city) + '&filter_name=' + encodeURIComponent(request),
+      dataType: 'json',
+      success: function(json) {
+        response($.map(json, function(item) {
+          return {
+            label: $('<div/>').text(item['name']).html(),
+            value: item['code'],
+            name: item['name']
+          }
+        }));
+      }
+    });
+  },
+  'select': function(item) {
+    $('input.sdek_v2_shipment_point_name').val(item['name']).closest('.form-group').removeClass('has-error');
+    $('input.sdek_v2_shipment_point').val(item['value']);
   }
 });
 

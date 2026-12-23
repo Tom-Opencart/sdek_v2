@@ -166,6 +166,8 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 
 		$data[$this->sdek->getPrefix() . '_pickup_city_name'] = $this->{$this->sdek->getModel()}->getCityName($data[$this->sdek->getPrefix() . '_pickup_city']);
 
+		$data['shipment_point_label'] = $this->{$this->sdek->getModel()}->getShipmentPointLabel($data[$this->sdek->getPrefix() . '_shipment_point']);
+
 		foreach ($this->statics->get('variants') as $key => $variant) {
 			if (isset($this->request->post[$this->sdek->getPrefix() . '_quote_title_' . $variant['code']])) {
 				$data[$this->sdek->getPrefix() . '_quote_title_' . $variant['code']] = $this->request->post[$this->sdek->getPrefix() . '_quote_title_' . $variant['code']];
@@ -245,6 +247,7 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 		$data['download_log'] = $this->sdek->getLinkExtension('download_log');
 		$data['clear_log'] = $this->sdek->getLinkExtension('clear_log');
 		$data['get_cities'] = $this->sdek->getLinkExtension('getCities');
+		$data['get_shipment_points'] = $this->sdek->getLinkExtension('getShipmentPoints');
 		$data['clear_cache'] = $this->sdek->getLinkExtension('clearCache');
 		$data['refresh_cache'] = $this->sdek->getLinkExtension('refreshCache');
 		$data['check_api'] = $this->sdek->getLinkExtension('checkApi');
@@ -498,6 +501,22 @@ class ControllerExtensionShippingSdekV2 extends Controller {
 			$this->load->model($this->sdek->getRoute());
 
 			$json = $this->{$this->sdek->getModel()}->getPoints((int)$this->request->get['city_code']);
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
+	}
+
+	public function getShipmentPoints() {
+		$json = [];
+
+		if ($this->sdek->validate() && isset($this->request->get['city_code']) && (int)$this->request->get['city_code'] > 0) {
+			$this->load->model($this->sdek->getRoute());
+
+			$json = $this->{$this->sdek->getModel()}->searchShipmentPoints(
+				(int)$this->request->get['city_code'],
+				isset($this->request->get['filter_name']) && is_scalar($this->request->get['filter_name']) ? (string)$this->request->get['filter_name'] : ''
+			);
 		}
 
 		$this->response->addHeader('Content-Type: application/json');
